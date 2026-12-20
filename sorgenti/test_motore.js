@@ -1615,6 +1615,64 @@ for (const f of ['campagna_build1.json', 'campagna_build2a.json', 'campagna_buil
   lancia('AG1 intervallo non valido', () => M.salvaContatore(c, null, { nome: 'X', tempo: { dir: -1, n: 1, ogni: 0, unita: 'ore' } }), 'intervallo');
   c = M.eliminaContatore(c, null, torce); t('AG1 elimina', c.contatori.length === 1);
 }
+{ // AH contatori temporanei sulla TV
+  let c = M.clona(c1); c.impostazioni = { ...c.impostazioni, tv_ora: false, tv_meteo: false };
+  t('AH campagna migrata: elenco vuoto', Array.isArray(M.migra(M.clona(c1)).contatori_tv));
+  lancia('AH senza nome', () => M.salvaContatoreTV(c, { nome: ' ', valore: 3 }), 'nome');
+  lancia('AH scende da 0', () => M.salvaContatoreTV(c, { nome: 'X', valore: 0 }), 'almeno 1');
+  lancia('AH «al turno di» fuori combattimento', () => M.salvaContatoreTV(c, { nome: 'X', valore: 2, turnoDi: 'r1' }), 'turno');
+  // fuori combattimento: minuti e ore con l'orologio, round 10 al minuto; la TV non si nasconde
+  c = M.salvaContatoreTV(c, { nome: 'Il rituale finisce', valore: 3, unita: 'minuti' });
+  c = M.salvaContatoreTV(c, { nome: 'Arrivano le guardie', valore: 2, unita: 'ore', nascondi: true });
+  c = M.salvaContatoreTV(c, { nome: 'Candele accese', valore: 0, unita: 'mano', dir: 1 });
+  let s = M.statoTV(c, meteo, 0);
+  t('AH fuori combattimento: la TV ha contenuto', !s.vuota && s.contatori.length === 3 && !M.tvVisibile(s, c, null), s);
+  c.impostazioni.tv_solo_combattimento = false; t('AH «Solo durante…» spento: visibile', M.tvVisibile(M.statoTV(c, meteo, 0), c, null)); c.impostazioni.tv_solo_combattimento = true;
+  t('AH ordine per scadenza e testi', s.contatori.map(x => x.nome + '|' + x.testo).join(';') === 'Il rituale finisce|3 minuti;Arrivano le guardie|;Candele accese|0', s.contatori);
+  c = M.avanza(c, 2 * M.ROUND_MIN, meteo, rng); s = M.statoTV(c, meteo, 0);
+  t('AH 1 minuto: oro', s.contatori[0].testo === '1 minuto' && s.contatori[0].ultimo, s.contatori[0]);
+  const nq = c.coda.length; c = M.avanza(c, M.ROUND_MIN, meteo, rng); s = M.statoTV(c, meteo, 0);
+  t('AH a 0: Scaduto, avviso in coda e log', s.contatori[0].testo === 'Scaduto' && s.contatori[0].scaduto && c.coda.length === nq + 1 && /Contatore TV «Il rituale finisce»: scaduto/.test(c.coda.at(-1).testo) && c.log.some(e => e.testo === 'Contatore TV: Il rituale finisce scaduto'));
+  c = M.avanza(c, 1, meteo, rng); t('AH sparisce dopo un round', !c.contatori_tv.some(k => k.nome === 'Il rituale finisce'));
+  const cand = c.contatori_tv.find(k => k.nome === 'Candele accese').id;
+  c = M.cambiaContatoreTV(c, cand, { delta: 1 }); c = M.cambiaContatoreTV(c, cand, { delta: 1 }); t('AH a mano: sale con +', c.contatori_tv.find(k => k.id === cand).valore === 2);
+  const gu = c.contatori_tv.find(k => k.nome === 'Arrivano le guardie').id;
+  c = M.pausaContatoreTV(c, gu, true); c = M.avanza(c, 3 * M.ROUND_ORA, meteo, rng);
+  t('AH in pausa non scende, ⏸ sulla TV', c.contatori_tv.find(k => k.id === gu).valore === 2 && M.statoTV(c, meteo, 0).contatori.find(x => x.nome === 'Arrivano le guardie').pausa);
+  c = M.pausaContatoreTV(c, gu, false); c = M.avanza(c, M.ROUND_ORA, meteo, rng); t('AH ripreso: scende', c.contatori_tv.find(k => k.id === gu).valore === 1);
+  c = M.togliContatoreTV(c, cand); t('AH togli', !c.contatori_tv.some(k => k.id === cand) && c.log.some(e => e.testo === 'Contatore TV tolto: Candele accese'));
+  // in combattimento: al cambio di round o all'inizio del turno di una creatura
+  let k = M.avviaCombattimento(c, [{ tipo: 'pg', pgId: A, totale: 20 }, { tipo: 'pg', pgId: B, totale: 15 }, { tipo: 'nemico', nome: 'Lupo', bonus: 0, n: 1 }], facce([[5, 20]], semi(4)), 0,
+    { contatoriTV: [{ nome: 'Il ponte crolla', valore: 2, unita: 'round', dir: -1, nascondi: false }] });
+  t('AH dall\'incontro all\'avvio', k.contatori_tv.some(x => x.nome === 'Il ponte crolla' && x.valore === 2));
+  const rB = k.combattimento.ordine.find(id => k.combattimento.righe[id].pgId === B);
+  k = M.salvaContatoreTV(k, { nome: 'Benedizione', valore: 2, unita: 'round', turnoDi: rB });
+  const av = x => M.comando(x, 'avanti', {}, meteo, rng, 0);
+  const val = (x, n) => (x.contatori_tv.find(y => y.nome === n) || {}).valore;
+  k = av(k); t('AH turno di Bruno: Benedizione −1, il ponte fermo', val(k, 'Benedizione') === 1 && val(k, 'Il ponte crolla') === 2, k.contatori_tv);
+  k = av(k); k = av(k); t('AH cambio di round: il ponte −1, Benedizione ferma', val(k, 'Il ponte crolla') === 1 && val(k, 'Benedizione') === 1, k.contatori_tv);
+  t('AH descrizione nell\'app', M.descriviCTV(k, k.contatori_tv.find(y => y.nome === 'Benedizione')) === 'scende all\'inizio del turno di Bruno' && M.descriviCTV(k, k.contatori_tv.find(y => y.nome === 'Il ponte crolla')) === 'scende al cambio di round');
+  t('AH stato TV in combattimento', M.statoTV(k, meteo, 0).contatori.map(x => x.nome).join() === 'Il ponte crolla,Benedizione,Arrivano le guardie');
+  k = av(k); t('AH Benedizione scaduta al turno di Bruno', M.statoTV(k, meteo, 0).contatori.find(x => x.nome === 'Benedizione').testo === 'Scaduto');
+  const k1 = M.indietro(k); t('AH Indietro riporta il contatore', val(k1, 'Benedizione') === 1);
+  k = av(k); k = av(k); t('AH scaduto sparisce al round dopo; il ponte scade', val(k, 'Benedizione') === undefined && M.statoTV(k, meteo, 0).contatori[0].testo === 'Scaduto', k.contatori_tv);
+  // più di 4: «+N altri»
+  let m = k; for (let i = 0; i < 4; i++) m = M.salvaContatoreTV(m, { nome: 'C' + i, valore: 5 + i, unita: 'minuti' });
+  s = M.statoTV(m, meteo, 0); t('AH al massimo 4 sulla TV, +N altri', s.contatori.length === 4 && s.altri === 2, [s.contatori.length, s.altri]);
+  const f = M.fineCombattimento(k, 0).camp;
+  t('AH fine combattimento: via quelli in round, restano gli altri', f.contatori_tv.map(x => x.nome).join() === 'Arrivano le guardie' && f.log.some(e => /Contatori TV tolti a fine combattimento: Il ponte crolla/.test(e.testo)));
+  // incontri: salva, testo, incolla
+  let ci = M.salvaIncontro(c, { titolo: 'Ponte', partecipanti: [], contatori_tv: [{ nome: 'Il ponte crolla', valore: 3, unita: 'round', dir: -1 }, { nome: 'Marea', valore: 2, unita: 'ore', dir: 1, nascondi: true }] }, rng);
+  const inc = ci.incontri.at(-1), txt = M.testoIncontro(inc, () => null);
+  t('AH testo dell\'incontro', /CONTATORI TV\n- Il ponte crolla: 3 round\n- Marea: 2 ore · sale · numero nascosto/.test(txt), txt);
+  const li = M.leggiIncontro(txt, () => null).incontro;
+  t('AH incolla incontro: contatori riletti', JSON.stringify(li.contatori_tv) === JSON.stringify(inc.contatori_tv), li.contatori_tv);
+  t('AH riga a mano', JSON.stringify(M.leggiRigaCTV('- Candele: 4 (a mano)')) === JSON.stringify({ nome: 'Candele', valore: 4, unita: 'mano', dir: -1, nascondi: false }));
+  let ki = M.avviaCombattimento(ci, [{ tipo: 'pg', pgId: A, totale: 20 }], rng, 0, { incontro: inc.id, contatoriTV: inc.contatori_tv });
+  ki = M.salvaContatoreTV(ki, { nome: 'Nuovo', valore: 4, unita: 'round' }); ki = M.salvaContatoriTVInIncontro(ki);
+  t('AH salva nell\'incontro i contatori in corso', ki.incontri.find(x => x.id === inc.id).contatori_tv.some(x => x.nome === 'Nuovo' && !x.id));
+  lancia('AH incontro con contatore non valido', () => M.salvaIncontro(c, { titolo: 'X', partecipanti: [], contatori_tv: [{ nome: '', valore: 1 }] }, rng), 'nome');
+}
 { // AG2 bestiario: descrizione, Ambiente, etichette automatiche, tipi, ordine
   const testo = `Il Mangiamarcio è un serpente bianco lungo come una chiatta, cieco, che vive nei canali.
 Lo chiamano così i pescatori del lago.

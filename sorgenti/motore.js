@@ -445,6 +445,7 @@ function migra(c) { // formato versionato: qui le migrazioni future (schermo-v1 
   for (const i of x.incontri || []) migraIncontro(i); if (!x.ordine_incontri) x.ordine_incontri = 'manuale';
   for (const p of x.pg) for (const [k, v] of [['cerusico', 0], ['erborista', false], ['erborista_gradi', 0]]) if (p.scheda[k] === undefined) p.scheda[k] = v;
   migraEventi(x); // Build 5c
+  x.contatori_tv = x.contatori_tv || []; // AH
   return x;
 }
 function log(c, testo) { c.log.push({ R: c.tempo.R, testo }); if (c.log.length > 5000) c.log.splice(0, c.log.length - 5000); }
@@ -594,6 +595,7 @@ function avanza(camp, dR, meteo, rng, motivo, opz) {
     luciTempo(c, meteo, STRUMENTI, prec, t, rng);
     promemoriaTempo(c, prec, t);
     contatoriTempo(c, prec, t); // AG1-D
+    contatoriTVTempo(c, prec, t, !!(opz && opz.daTurno)); // AH
     eventiTempo(c, prec, t, rng, !!(opz && opz.marcia)); // AG4-B
     if (t % ROUND_GIORNO === 0 && t > prec) { c = cambioGiorno(c, meteo, rng); }
     prec = t;
@@ -1061,6 +1063,7 @@ function avviaCombattimento(camp, partecipanti, rng, oraReale, opz = {}) {
     incontro: opz.incontro || null, promemoria: clona(opz.promemoria || []) };
   log(c, 'Inizio del combattimento' + (opz.titolo ? ` (${opz.titolo})` : '') + ': ' + righe.map(r => `${etichetta(r)} ${r.totale}`).join(', '));
   for (const t of promemoriaRound(c)) log(c, `Round 1: ${t}`);
+  for (const k of opz.contatoriTV || []) aggiungiCTV(c, k); // AH: contatori TV salvati nell'incontro
   saltaFuori(c.combattimento);
   return c;
 }
@@ -1126,6 +1129,7 @@ const COMANDI = {
     }
     const nuovo = attuale(c.combattimento);
     c.combattimento.avvisi = nuovo ? inizioTurno(c, nuovo.id, rng) : [];
+    if (nuovo) inizioTurnoCTV(c, nuovo.id);
     return c;
   },
   ritardare(c, a, meteo, rng, ora) { // esce dall'ordine ed è «in attesa» finché non entra
@@ -1137,6 +1141,7 @@ const COMANDI = {
     saltaFuori(c.combattimento);
     const nuovo = attuale(c.combattimento);
     c.combattimento.avvisi = nuovo ? inizioTurno(c, nuovo.id, rng) : [];
+    if (nuovo) inizioTurnoCTV(c, nuovo.id);
     return c;
   },
   entraOra(c, a) { // chi ritardava si inserisce prima di chi sta agendo e agisce ora
@@ -1218,6 +1223,7 @@ function fineCombattimento(camp, oraReale, schedaDi) {
   }
   c.combattimento = null; c.n_comb = (c.n_comb || 0) + 1;
   ricaricaContatori(c, 'combattimento'); // AG1-C
+  fineCombattimentoCTV(c); // AH
   for (const p of c.pg) { const via = p.stato.malus.filter(m => m.durata.tipo === 'incontro');
     for (const m of via) togliDaElenco(c, p.stato.malus, m, `${p.scheda.nome}: finisce ${m.nome} (fine dell'incontro)`); }
   return { camp: c, riepilogo: rie };
@@ -2489,7 +2495,7 @@ function unisciMostri(lista, nuovi, rng, ora, soloMancanti, pref = 'm') {
 }
 
 // ---------- incontri (N)
-function incontroVuoto() { return { id: '', titolo: '', atto: '', capitolo: '', luogo: '', stato: 'da giocare', giocato_R: null, descrizione: '', note: '', tesoro: '', ricompense: ricompenseVuote(), partecipanti: [], promemoria: [] }; }
+function incontroVuoto() { return { id: '', titolo: '', atto: '', capitolo: '', luogo: '', stato: 'da giocare', giocato_R: null, descrizione: '', note: '', tesoro: '', ricompense: ricompenseVuote(), partecipanti: [], promemoria: [], contatori_tv: [] }; }
 function salvaIncontro(camp, inc, rng) {
   if (!String(inc.titolo || '').trim()) throw new Error('l\'incontro non ha un titolo');
   const c = clona(camp), x = migraIncontro({ ...incontroVuoto(), ...clona(inc) });
@@ -2497,6 +2503,7 @@ function salvaIncontro(camp, inc, rng) {
   for (const p of x.partecipanti) { if (!(Number.isInteger(p.n) && p.n >= 1)) throw new Error(`${p.nome || 'partecipante'}: quantità non valida`); if (!String(p.nome || '').trim()) throw new Error('partecipante senza nome'); }
   for (const p of x.promemoria) if (!(Number.isInteger(p.round) && p.round >= 1) || !String(p.testo || '').trim()) throw new Error('promemoria: round o testo non validi');
   x.promemoria.sort((a, b) => a.round - b.round);
+  x.contatori_tv = x.contatori_tv.map(k => modelloCTV(controllaCTV(k))); // AH
   if (!x.id) x.id = prossimoId(c, 'i');
   const i = c.incontri.findIndex(y => y.id === x.id); if (i < 0) c.incontri.push(x); else c.incontri[i] = x;
   return c;
@@ -3366,7 +3373,8 @@ function statoTV(camp, meteo, oraReale, opz) {
   if (imp.tv_meteo && meteo) { try { const m = meteoCorrente(camp, meteo); if (m) met = (m.ora && m.ora.length ? m.ora : m.voci).join(' + '); } catch (e) { met = null; } }
   const st = { campagna: camp.nome, combattimento: !!cb, data: imp.tv_ora ? formatoData(camp) : null, meteo: met, vuota: false,
     cartaMeteo: opz && opz.meteo && meteo ? cartaMeteoTV(camp, meteo) : null };
-  if (!cb) { st.vuota = !st.data && !st.meteo && !st.cartaMeteo; return st; }
+  st.contatori = contatoriTVSchermo(camp); st.altri = Math.max(0, (camp.contatori_tv || []).length - st.contatori.length); // AH
+  if (!cb) { st.vuota = !st.data && !st.meteo && !st.cartaMeteo && !st.contatori.length; return st; }
   const n = cb.ordine.length, visibile = r => r && !r.nascosta && !(r.stato === 'fuori' && imp.tv_fuori === 'tolte');
   const agibile = r => visibile(r) && r.stato !== 'fuori';
   const tipo = r => r.tipo === 'pg' ? 'pg' : r.alleato ? 'alleato' : 'nemico';
@@ -3589,6 +3597,7 @@ function ricompenseVuote() { return { xp_extra: [], tesoro: null, testo: '' }; }
 // incontri salvati: il vecchio «tesoro» (testo) passa nelle note del 💰 (AG3-B)
 function migraIncontro(inc) {
   if (inc.descrizione === undefined) inc.descrizione = '';
+  if (!Array.isArray(inc.contatori_tv)) inc.contatori_tv = []; // AH
   if (!inc.ricompense) inc.ricompense = ricompenseVuote();
   if (inc.tesoro) { if (!inc.ricompense.tesoro) inc.ricompense.tesoro = { livello: '', quantita: '', dove: '', note: '' };
     inc.ricompense.tesoro.note = [inc.ricompense.tesoro.note, inc.tesoro].filter(Boolean).join('\n'); inc.tesoro = ''; }
@@ -3642,6 +3651,7 @@ function testoIncontro(inc, schedaDi, opz = {}) {
       L.push(`- ${p.nome} (×${p.n})` + [s && s.gs !== '' ? `GS ${s.gs}` : '', p.modo === 'singolo' && p.n > 1 ? 'iniziativa per singolo' : '', p.nascosto ? 'nascosto all\'inizio' : '', p.imp ? 'impreparato' : '', p.nomeTv ? 'TV: ' + p.nomeTv : '', p.nota || ''].filter(Boolean).map(x => ' · ' + x).join('')); }
   }
   if (inc.promemoria.length) { L.push('', 'PROMEMORIA'); for (const p of inc.promemoria) L.push(`Round ${p.round}: ${p.testo}`); }
+  if ((inc.contatori_tv || []).length) { L.push('', 'CONTATORI TV'); for (const k of inc.contatori_tv) L.push(rigaCTV(k)); }
   const r = inc.ricompense || ricompenseVuote(), xp = schedaDi ? xpIncontro(inc, schedaDi).totale : 0;
   if (xp || r.xp_extra.length || r.tesoro || r.testo) {
     L.push('', '💰 RICOMPENSE');
@@ -3662,6 +3672,7 @@ const SEZ_INC = [
   ['note', /^(?:⚠️?\s*)?(?:NOTA PER IL GM|NOTA DEL GM|NOTA GM|NOTE DEL GM|NOTE)\s*:?$/i],
   ['partecipanti', /^(?:PARTECIPANTI|NEMICI)\s*:?$/i],
   ['promemoria', /^PROMEMORIA(?: PER ROUND)?\s*:?$/i],
+  ['contatori_tv', /^CONTATORI(?: TV| SULLA TV)\s*:?$/i],
   ['ricompense', /^(?:💰\s*)?RICOMPENS[EA]\b.*$/i],
   ['altro', /^(SVOLGIMENTO|SOLUZIONI ALTERNATIVE|RINFORZI|BOSS|FASI|CONDIZIONI DI VITTORIA)\b.*$/i],
 ];
@@ -3705,6 +3716,7 @@ function leggiIncontro(testo, trova) {
     }
     if (sez === 'descrizione') { agg('descrizione', t); continue; }
     if (sez === 'promemoria') continue;
+    if (sez === 'contatori_tv') { const k = leggiRigaCTV(t); if (k) inc.contatori_tv.push(k); else avvisi.push(`Contatore TV non riconosciuto: «${t}»`); continue; }
     agg('note', t); // note, sezioni senza campo, testo libero
   }
   inc.titolo = titolo;
@@ -4453,6 +4465,113 @@ function applicaImportazione(camp, ant, opz = {}) {
   return { camp: c, tabella: tabId };
 }
 
+// ================================================================== AH: contatori temporanei sulla TV (design doc v29)
+// { id, nome, valore, unita: round|minuti|ore|mano, dir: -1 scende | 1 sale, nascondi (numero), pausa, rif (R di partenza), turnoDi (riga), scaduto (R) }
+const UNITA_CTV = { round: 1, minuti: ROUND_MIN, ore: ROUND_ORA, mano: 0 };
+const NOMI_CTV = { round: ['round', 'round'], minuti: ['minuto', 'minuti'], ore: ['ora', 'ore'], mano: ['', ''] };
+const MAX_CTV_TV = 4;
+function controllaCTV(d) {
+  const nome = String(d.nome || '').trim(); if (!nome) throw new Error('scrivi il nome del contatore per i giocatori');
+  const unita = d.unita || 'round'; if (!(unita in UNITA_CTV)) throw new Error('unità del contatore non valida');
+  const dir = d.dir === 1 ? 1 : -1;
+  if (!(Number.isInteger(d.valore) && d.valore >= (dir < 0 ? 1 : 0))) throw new Error(dir < 0 ? 'il valore del contatore deve essere almeno 1' : 'valore del contatore non valido');
+  return { nome, valore: d.valore, unita, dir, nascondi: !!d.nascondi };
+}
+const modelloCTV = k => ({ nome: k.nome, valore: k.valore, unita: k.unita, dir: k.dir, nascondi: !!k.nascondi });
+function testoValoreCTV(k) { if (k.unita === 'mano') return String(k.valore); const u = NOMI_CTV[k.unita]; return `${k.valore} ${k.valore === 1 ? u[0] : u[1]}`; }
+function aggiungiCTV(c, d) {
+  const k = { id: prossimoId(c, 'tv'), ...controllaCTV(d), pausa: false, rif: c.tempo.R, turnoDi: null, scaduto: null };
+  c.contatori_tv = c.contatori_tv || []; c.contatori_tv.push(k);
+  log(c, `Contatore TV: ${k.nome} ${testoValoreCTV(k)}${k.dir > 0 ? ' (sale)' : ''}`); return k;
+}
+function salvaContatoreTV(camp, d) {
+  const c = clona(camp); c.contatori_tv = c.contatori_tv || [];
+  const cb = c.combattimento, turnoDi = d.turnoDi || null;
+  if (turnoDi && !((d.unita || 'round') === 'round' && cb && cb.righe[turnoDi])) throw new Error('«al turno di…» vale solo per i round, in combattimento');
+  let k;
+  if (d.id) {
+    k = c.contatori_tv.find(x => x.id === d.id); if (!k) throw new Error('contatore non trovato');
+    const n = controllaCTV(d), cambiaPasso = n.unita !== k.unita || turnoDi !== k.turnoDi;
+    Object.assign(k, n); if (cambiaPasso) k.rif = c.tempo.R; k.scaduto = null;
+  } else k = aggiungiCTV(c, d);
+  k.turnoDi = turnoDi;
+  return c;
+}
+function trovaCTV(c, id) { const k = (c.contatori_tv || []).find(x => x.id === id); if (!k) throw new Error('contatore non trovato'); return k; }
+function scadeCTV(c, k, R) {
+  k.valore = 0; k.scaduto = R;
+  c.coda.push({ id: prossimoId(c, 'q'), R, tipo: 'contatore', testo: `Contatore TV «${k.nome}»: scaduto.` });
+  log(c, `Contatore TV: ${k.nome} scaduto`);
+}
+// passo di un contatore: k volte nel suo verso
+function passoCTV(c, k, n, R) {
+  if (n <= 0 || k.scaduto !== null) return;
+  if (k.dir > 0) { k.valore += n; return; }
+  k.valore = Math.max(0, k.valore - n); if (k.valore === 0) scadeCTV(c, k, R);
+}
+function cambiaContatoreTV(camp, id, a) {
+  const c = clona(camp), k = trovaCTV(c, id), v = a.valore !== undefined ? a.valore : k.valore + (a.delta || 0);
+  if (!Number.isInteger(v)) throw new Error('valore non valido');
+  k.valore = Math.max(0, v);
+  if (k.dir < 0 && k.valore === 0) { if (k.scaduto === null) scadeCTV(c, k, c.tempo.R); }
+  else k.scaduto = null;
+  return c;
+}
+function pausaContatoreTV(camp, id, pausa) { const c = clona(camp), k = trovaCTV(c, id); k.pausa = !!pausa; if (!pausa) k.rif = c.tempo.R; return c; }
+function togliContatoreTV(camp, id) { const c = clona(camp), k = trovaCTV(c, id); c.contatori_tv = c.contatori_tv.filter(x => x !== k); log(c, `Contatore TV tolto: ${k.nome}`); return c; }
+// il riferimento «al turno di…» vale finché la riga è nell'ordine
+function ancoraCTV(c, k) { const cb = c.combattimento; return k.unita === 'round' && k.turnoDi && cb && cb.ordine.includes(k.turnoDi) ? k.turnoDi : null; }
+// l'orologio che avanza (chiamata da avanza): via gli scaduti da almeno un round, poi i passi
+function contatoriTVTempo(c, da, a, daTurno) {
+  if (a <= da || !(c.contatori_tv || []).length) return;
+  const via = c.contatori_tv.filter(k => k.scaduto !== null && a > k.scaduto);
+  if (via.length) c.contatori_tv = c.contatori_tv.filter(k => !via.includes(k));
+  for (const k of c.contatori_tv) {
+    const U = UNITA_CTV[k.unita]; if (!U || k.pausa) continue;
+    if (daTurno && ancoraCTV(c, k)) continue; // scende all'inizio del turno della sua creatura
+    passoCTV(c, k, Math.floor((a - k.rif) / U) - Math.floor((da - k.rif) / U), a);
+  }
+}
+function inizioTurnoCTV(c, rigaId) {
+  for (const k of c.contatori_tv || []) if (!k.pausa && ancoraCTV(c, k) === rigaId) passoCTV(c, k, 1, c.tempo.R);
+}
+function fineCombattimentoCTV(c) {
+  const via = (c.contatori_tv || []).filter(k => k.unita === 'round');
+  if (!via.length) return;
+  c.contatori_tv = c.contatori_tv.filter(k => !via.includes(k));
+  log(c, `Contatori TV tolti a fine combattimento: ${via.map(k => k.nome).join(', ')}`);
+}
+// ordine di scadenza: scaduti, poi quelli che scendono col tempo (meno tempo prima), a mano, quelli che salgono
+function ordinaCTV(lista) {
+  const chiave = k => k.scaduto !== null ? [0, 0] : k.dir < 0 && UNITA_CTV[k.unita] ? [1, k.valore * UNITA_CTV[k.unita]] : k.dir < 0 ? [2, k.valore] : [3, 0];
+  return lista.map((k, i) => ({ k, i, c: chiave(k) })).sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1] || a.i - b.i).map(x => x.k);
+}
+function contatoriTVSchermo(c) {
+  return ordinaCTV(c.contatori_tv || []).slice(0, MAX_CTV_TV).map(k => ({ nome: k.nome, testo: k.scaduto !== null ? 'Scaduto' : k.nascondi ? '' : testoValoreCTV(k),
+    scaduto: k.scaduto !== null, ultimo: k.scaduto === null && k.dir < 0 && k.valore === 1, pausa: k.pausa && k.scaduto === null }));
+}
+// nell'app: come scende («al turno di Aria», «al cambio di round», «ogni minuto»…)
+function descriviCTV(c, k) {
+  const cb = c.combattimento, r = k.turnoDi && cb && cb.righe[k.turnoDi];
+  const verso = k.dir < 0 ? 'scende' : 'sale';
+  if (k.unita === 'mano') return `a mano, ${verso}`;
+  if (k.unita === 'round') return r ? `${verso} all'inizio del turno di ${etichetta(r)}` : `${verso} al cambio di round`;
+  return `${verso} ogni ${NOMI_CTV[k.unita][0]}`;
+}
+function salvaContatoriTVInIncontro(camp) {
+  const c = clona(camp), cb = c.combattimento; if (!cb || !cb.incontro) throw new Error('il combattimento non viene da un incontro');
+  const inc = c.incontri.find(x => x.id === cb.incontro); if (!inc) throw new Error('incontro non trovato');
+  inc.contatori_tv = (c.contatori_tv || []).filter(k => k.scaduto === null).map(modelloCTV); log(c, `Contatori TV salvati nell'incontro «${inc.titolo}»`); return c;
+}
+// testo dell'incontro: «- Il ponte crolla: 3 round · sale · numero nascosto»
+function rigaCTV(k) { return `- ${k.nome}: ${testoValoreCTV(k)}${k.unita === 'mano' ? ' (a mano)' : ''}${k.dir > 0 ? ' · sale' : ''}${k.nascondi ? ' · numero nascosto' : ''}`; }
+function leggiRigaCTV(t) {
+  const m = String(t).trim().match(/^[-•]?\s*(.+?)\s*:\s*(\d+)\s*(round|minut[oi]|or[ae])?\s*(\(a mano\))?\s*((?:·\s*[^·]+)*)$/i);
+  if (!m) return null;
+  const u = !m[3] ? (m[4] ? 'mano' : 'round') : /^round$/i.test(m[3]) ? 'round' : /^minut/i.test(m[3]) ? 'minuti' : 'ore', extra = (m[5] || '').toLowerCase();
+  try { return modelloCTV(controllaCTV({ nome: m[1], valore: +m[2], unita: u, dir: /\bsale\b/.test(extra) ? 1 : -1, nascondi: /nascost/.test(extra) })); } catch (e) { return null; }
+}
+
 return { FORMATO, ROUND_MIN, ROUND_ORA, ROUND_GIORNO, SCHEDA_VUOTA, IMPOSTAZIONI, clona,
   d, valoreD20, tira, calendarioReale, lunghezzaAnno, controllaCalendario, dataDaGiornoAnno, giornoAnnoDaData, scomponi, tempoAssoluto,
   formatoData, formatoDurata, durataInRound, stagione, esitoMeteo, effettiMeteo, tiraMeteo, impostaMeteo, scegliOpzioneMeteo, cambiaZona,
@@ -4485,6 +4604,7 @@ return { FORMATO, ROUND_MIN, ROUND_ORA, ROUND_GIORNO, SCHEDA_VUOTA, IMPOSTAZIONI
   TIPI_EVENTO, DADI_EVENTI, CAMPI_PROFILO, GRUPPI_PROFILO, iconaTipo, nomeDado, fmtNum, tipoDaTesto, profiloVuoto, schedaEventoVuota, tabellaVuota, oreQuando, controllaQuando, valoriDado, testoQuando,
   esitoProbabilita, controllaVoci, intervalloVoce, salvaTabella, eliminaTabella, impostaAuto, impostaTerritorio, azzeraUscite, salvaSchedaEvento, eliminaSchedaEvento, segnaEventoGiocato, titoloEvento,
   tabellaDallaGuida, tiraVoce, nomeVoce, tiraEvento, rispondiEvento, eventiInfo, riprendiRiposo, interrompiRiposo, migraEventi,
+  UNITA_CTV, NOMI_CTV, MAX_CTV_TV, salvaContatoreTV, cambiaContatoreTV, pausaContatoreTV, togliContatoreTV, contatoriTVSchermo, descriviCTV, testoValoreCTV, salvaContatoriTVInIncontro, rigaCTV, leggiRigaCTV,
   tiriNuovi, statoQuando, oreMarciaEventi, voceZip, leggiDocxXml, leggiEventiDocx, leggiProfilo, testoProfilo, leggiRighePremio, leggiTesoroRiga, leggiEventiJson, esportaEventi, applicaImportazione, FORMATO_EVENTI };
 })();
 if (typeof module !== 'undefined') module.exports = Motore;

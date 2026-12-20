@@ -1469,10 +1469,74 @@ def prova5c(browser, larghezza):
     t(f'{W} nessun errore in console', not errori, errori[:3])
     ctx.close()
 
+def prova4ctv(browser, larghezza):
+    """AH: contatori temporanei sulla TV"""
+    ctx = browser.new_context(viewport={'width': larghezza, 'height': 900 if larghezza > 500 else 820})
+    ctx.add_init_script("try { localStorage.setItem('schermo-tv-usa-riquadro', '1'); } catch (e) {}")
+    pg = ctx.new_page(); errori = []
+    pg.on('console', lambda m: m.type == 'error' and errori.append(m.text))
+    pg.on('pageerror', lambda e: errori.append(str(e)))
+    pg.goto(URL); pg.wait_for_selector('text=Crea Schermo campagna')
+    W = f'[{larghezza} AH]'
+    def fin(): return pg.locator('.velo').last
+    def premi(testo): fin().locator('footer button', has_text=re.compile('^' + testo + '$')).click()
+    def largo(nome):
+        sw = pg.evaluate('document.documentElement.scrollWidth'); t(f'{W} niente scorrimento orizzontale: {nome}', sw <= larghezza, sw)
+    riq = pg.locator('#tv-riquadro')
+    def tv_vis(): return riq.count() == 1 and riq.is_visible()
+    def tv(): return riq.inner_text() if tv_vis() else ''
+    pg.click('text=Carica una campagna d\'esempio'); pg.wait_for_timeout(300)
+    pg.locator('.camp', has_text='esempio').locator('[data-az="apri"]').click(); pg.wait_for_selector('.pg')
+    # fuori combattimento, dall'Iniziativa
+    t(f'{W} AH «+ Contatore TV» nell\'Iniziativa', pg.locator('[data-az="ctvNuovo"]').count() == 1)
+    pg.click('[data-az="ctvNuovo"]'); f = fin()
+    t(f'{W} AH fuori combattimento niente «al turno di»', f.locator('[name="turno"]').count() == 0)
+    f.locator('[name="nome"]').fill('Il rituale finisce'); f.locator('[name="valore"]').fill('2'); f.locator('[name="unita"]').select_option('minuti')
+    largo('finestra contatore TV'); premi('Aggiungi'); pg.wait_for_timeout(150)
+    t(f'{W} AH pannello Contatori TV', 'Il rituale finisce' in pg.inner_text('#p-ctv') and '2 minuti' in pg.inner_text('#p-ctv') and 'scende ogni minuto' in pg.inner_text('#p-ctv'))
+    pg.keyboard.press('F9'); pg.wait_for_timeout(150)
+    t(f'{W} AH F9 fuori combattimento: contatore sulla TV', '⏳ Il rituale finisce' in tv() and '2 minuti' in tv(), tv())
+    pg.locator('#p-ctv [data-az="ctvDelta"][data-d="-1"]').click(); pg.wait_for_timeout(100)
+    t(f'{W} AH a 1: in oro sulla TV', riq.locator('.tv-ctv .ultimo').count() == 1)
+    pg.locator('#p-ctv [data-az="ctvDelta"][data-d="-1"]').click(); pg.wait_for_timeout(100)
+    t(f'{W} AH a 0: «Scaduto» in rosso', 'Scaduto' in tv() and riq.locator('.tv-ctv .scaduto').count() == 1 and 'Contatore TV «Il rituale finisce»: scaduto' in pg.inner_text('body'))
+    pg.keyboard.press('F9'); pg.wait_for_timeout(100)
+    # in combattimento: al turno di una creatura, numero nascosto
+    for i in range(pg.locator('.pgini input[type="number"]').count()): pg.locator('.pgini input[type="number"]').nth(i).fill(str(25 - i))
+    pg.locator('[data-bind="nemici.0.nome"]').fill('Lupo')
+    pg.click('[data-az="avvia"]'); pg.wait_for_timeout(200)
+    t(f'{W} AH lo scaduto resta per il round in corso', 'Scaduto' in tv(), tv())
+    pg.click('[data-az="ctvNuovo"]'); f = fin()
+    f.locator('[name="nome"]').fill('Benedizione'); f.locator('[name="valore"]').fill('3')
+    nomi = f.locator('[name="turno"] option').all_inner_texts()
+    t(f'{W} AH «al turno di…» con le righe dell\'iniziativa', len(nomi) >= 3 and nomi[0] == 'al cambio di round', nomi)
+    f.locator('[name="turno"]').select_option(index=1); f.locator('[name="nascondi"]').check(); premi('Aggiungi'); pg.wait_for_timeout(150)
+    x = tv()
+    t(f'{W} AH in combattimento: nome senza numero', '⏳ Benedizione' in x and '3 round' not in x, x)
+    t(f'{W} AH nell\'app il numero e il turno', '3 round' in pg.inner_text('#p-ctv') and 'all\'inizio del turno di' in pg.inner_text('#p-ctv') and 'numero nascosto' in pg.inner_text('#p-ctv'))
+    for _ in range(pg.evaluate("S.camp.combattimento.ordine.length")): pg.click('[data-az="cmd"][data-c="avanti"]'); pg.wait_for_timeout(80)
+    t(f'{W} AH lo scaduto è sparito al round 2', 'Il rituale finisce' not in tv(), tv())
+    n = pg.evaluate("S.camp.contatori_tv.find(k => k.nome === 'Benedizione').valore")
+    t(f'{W} AH scende una volta al giro', n == 2, n)
+    pg.locator('#p-ctv [data-az="ctvPausa"]').click(); pg.wait_for_timeout(100)
+    t(f'{W} AH pausa: ⏸ sulla TV', '⏸' in riq.inner_text())
+    largo('combattimento con i contatori TV')
+    if SHOT: pg.screenshot(path=os.path.join(SHOT, f'ctv_{larghezza}.png'), full_page=False)
+    # dal menu TV
+    if larghezza > 500:
+        pg.click('#btn-tv'); fin().locator('[data-tv="contatore"]').click(); pg.wait_for_timeout(100)
+        t(f'{W} AH «+ Contatore TV» dal menu TV', 'Nuovo contatore TV' in fin().inner_text()); premi('Annulla')
+    pg.click('[data-az="fineComb"]'); pg.wait_for_timeout(150)
+    if pg.locator('.velo').count(): fin().locator('footer button').last.click(); pg.wait_for_timeout(150)
+    while pg.locator('.velo').count(): fin().locator('footer button').last.click(); pg.wait_for_timeout(100)
+    t(f'{W} AH fine combattimento: via quelli in round', pg.evaluate("S.camp.contatori_tv.filter(k => k.unita === 'round').length") == 0)
+    t(f'{W} nessun errore in console', not errori, errori[:3])
+    ctx.close()
+
 with sync_playwright() as p:
     b = p.chromium.launch()
     for w in (1366, 390):
-        for f in (prova, prova2a, prova2b, prova2c, prova3a, prova3b, prova4, prova4b, prova5a, prova5b, prova5c):
+        for f in (prova, prova2a, prova2b, prova2c, prova3a, prova3b, prova4, prova4ctv, prova4b, prova5a, prova5b, prova5c):
             if os.environ.get('SOLO') and f.__name__ not in os.environ['SOLO'].split(','): continue
             try: f(b, w)
             except Exception as e: ko += 1; print('ERRORE', w, f.__name__, 'interrotta:', ' | '.join(str(e).split('\n')[:3])[:400])

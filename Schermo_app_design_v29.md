@@ -1,4 +1,4 @@
-# Schermo del Narratore — design dell'app v28
+# Schermo del Narratore — design dell'app v29
 
 *App per il GM della Collana (GDR basato su Pathfinder 1e, regole della Collana). Repo `biti87-arch/schermo`, pacchetto `it.collana.schermo`, prefisso dei file `Schermo`. Decisioni confermate da Massy in chat il 26/10/2026, passi 1–7.*
 
@@ -56,6 +56,8 @@
 *v27 (08/11/2026): **Build 5c confermata** da Massy (Z8-1…Z8-28, «confermo tutto anche le proposte da Z8-18 a Z8-24»): push su `sviluppo` e `main`, release.*
 
 *v28 (12/11/2026): **rotazione della TV** (AD10, richiesta di Massy, confermata in chat il 12/11): comando «Ruota ↻» nel menu TV, quarto di giro in senso orario, lati scambiati, orientamento in `tv.json`; codice, test e pagina di prova (artifact versione 22) fatti; **confermata da Massy** il 12/11 («perfetto confermo»): push su `sviluppo` e `main`, release.*
+
+*v29 (20/12/2026): **contatori temporanei sulla TV** (AH, richiesta di Massy, funzionamento confermato in chat il 20/12): «+ Contatore TV» nell'Iniziativa e nel menu TV, conti alla rovescia in round, minuti, ore o a mano che i giocatori vedono sulla TV; motore 1005 test (29 nuovi), pagina 975 controlli a 1366 e 390 px (35 nuovi), pagina di prova pubblicata; scelte di applicazione AH-1…AH-8 da confermare sulla pagina di prova. Commit sul ramo `sviluppo`, niente push su `main` prima della conferma.*
 ## STATO LAVORO
 
 | Parte | Stato |
@@ -95,6 +97,7 @@
 | Passo 11.7 — Numeri di versione del primo rilascio (AD7) | ✅ 02/11 |
 | Passo 11.8 — Aspetto della TV e meteo sulla TV (AD8, AD9; dopo la prima prova) | ✅ 02/11 |
 | Passo 11.9 — Rotazione della TV (AD10) | ✅ 12/11 (decisioni, pagina di prova confermata, push e release) |
+| Passo 11.10 — Contatori temporanei sulla TV (AH) | ✱ 20/12 decisioni confermate, codice e pagina di prova fatti; da provare |
 | Passo 12.1 — Colonne che scorrono da sole (AE) | ✅ 03/11 |
 | Passo 12.2 — Bestiario dalla pagina iniziale, esportazione e importazione (AF) | ✅ 03/11 |
 | Build 4b — Colonne e bestiario (AE, AF) | ✅ pagina di prova confermata il 03/11 (artifact v17, Z5-1…Z5-7); rilascio `v1.0.3` / `win-1.0.3` |
@@ -346,6 +349,7 @@ Rifiatare 5/7 d8   Non letali 0
 - Le creature nascoste non compaiono, nemmeno nel loro turno: in grande c'è già il prossimo visibile. Quelle fuori combattimento sono barrate o tolte (opzione).
 - Ogni nemico o alleato può avere un **nome per i giocatori** («Figura incappucciata»), anche nei rinforzi, negli incontri casuali e a combattimento iniziato (AD2).
 - Facoltativi: timer del turno (AD4), data e ora, meteo dell'ora.
+- **Contatori TV** (AH): conti alla rovescia per i giocatori, in combattimento e fuori.
 - Fuori combattimento: data e ora e meteo, se accesi; senza nulla da mostrare la finestra si nasconde da sola (AD1).
 - **Mai i PF**, né malus, condizioni, ferite gravi, tattiche, promemoria, tiri, Preparare, nomi veri delle creature con il nome per i giocatori.
 
@@ -1071,7 +1075,7 @@ Prima (E, F6, F7): classe e livello in testo libero, livello numerico per il rip
 | Campi | nome, valore, massimo (facoltativo), ricarica |
 | Ricarica | a mano · riposo 8 ore · ogni giorno all'alba · fine del combattimento; torna al massimo (senza massimo, al valore iniziale) |
 | Uso | «−» e «+», o un tocco sul valore per scriverlo |
-| Log e TV | una riga nel log per ogni ricarica; sulla TV non compaiono |
+| Log e TV | una riga nel log per ogni ricarica; sulla TV non compaiono (per la TV ci sono i Contatori TV, AH) |
 
 **AG1-D Contatori a tempo** (aggiunta di Massy)
 | Punto | Scelta |
@@ -1185,6 +1189,36 @@ Prima (E, F6, F7): classe e livello in testo libero, livello numerico per il rip
 | Anteprima | tutto ciò che verrà creato, modificabile; niente si salva prima di «Crea tutto» |
 | Reimportazione | tabella con lo stesso nome: «Sostituisci» o «Crea copia» |
 | JSON | formato descritto in Z8 (`schermo-eventi` v1), usabile dal progetto della campagna; lo stesso per esportare una tabella con i suoi eventi |
+
+## AH. Contatori temporanei sulla TV (richiesta di Massy del 20/12/2026, confermata in chat il 20/12)
+
+Prima: i contatori di AG1-C/D stanno sui PG e sulla compagnia e non vanno sulla TV; ai giocatori mancano i conti alla rovescia «di scena» («Il ponte crolla: 3 round», «Benedizione: 5 round»). I **Contatori TV** sono separati, si creano e si tolgono al volo; quelli dei PG restano nascosti.
+
+| Punto | Scelta |
+|---|---|
+| Dove si creano | «+ Contatore TV» in cima all'Iniziativa (in combattimento e fuori) e nel menu TV |
+| Campi | nome per i giocatori, valore, unità (round · minuti · ore · a mano), scende (predefinito) o sale |
+| Round | scendono al cambio di round; si può scegliere «all'inizio del turno di…» (es. chi ha lanciato l'incantesimo) |
+| Minuti e ore | seguono l'orologio dell'app; fuori combattimento 10 round = 1 minuto (come AG1-D) |
+| Sulla TV | riga sopra data e meteo: «⏳ Il ponte crolla · 3 round», ordinati per scadenza, al massimo 4 (poi «+N altri») |
+| Ultimo valore | a 1 la cifra diventa oro |
+| A 0 | «Scaduto» in rosso #C00000 per un round, poi sparisce; nell'app avviso in coda e riga nel log |
+| Numero segreto | casella «Nascondi il numero»: la TV mostra solo «⏳ Il ponte crolla» |
+| Nell'app | −, +, tocco sul valore per scriverlo, ⏸ pausa, ✕ togli |
+| Fine combattimento | quelli in round si tolgono (riga nel log), quelli in minuti e ore restano |
+| Fuori combattimento | con un contatore attivo la TV non si nasconde da sola (conta come contenuto, AD1) |
+| Incontri | si possono salvare in un incontro e partono all'avvio, come i promemoria di round |
+| Android | niente TV, ma i contatori si vedono e funzionano nell'Iniziativa |
+
+Applicazione (20/12, da confermare sulla pagina di prova):
+- **AH-1 Dati**: `contatori_tv` nella campagna (`{ id, nome, valore, unita, dir, nascondi, pausa, rif, turnoDi, scaduto }`); le campagne salvate prima ricevono l'elenco vuoto. Tornano indietro con «◂ Indietro» come il resto del combattimento.
+- **AH-2 Pannello «Contatori TV»** nell'Iniziativa, sopra l'ordine (fuori combattimento sopra l'avvio): pillola «⏳ Nome − valore +» come i contatori dei PG, ⏸/▶, ✕, e sotto come scende («scende all'inizio del turno di Aria», «scende ogni minuto», «a mano»), con «numero nascosto sulla TV». Il nome apre la modifica. Il pannello compare solo se c'è almeno un contatore.
+- **AH-3 Scende o sale**: chi scende parte almeno da 1 e si ferma a 0 («Scaduto»); chi sale non ha limite e non scade. «A mano»: cambia solo con − e +; portato a 0 con − scade come gli altri. Un + su uno scaduto lo riporta in gioco.
+- **AH-4 Scaduto per un round**: sparisce al primo avanzamento dell'orologio dopo la scadenza (in combattimento il cambio di round; fuori, il prossimo +round/+min/… ). Iniziando un combattimento con uno scaduto, resta fino al round 2.
+- **AH-5 «Al turno di…»**: solo per i round in combattimento (menu con le righe dell'iniziativa); se quella riga esce dall'ordine, il contatore torna a scendere al cambio di round. Cambiare unità o riferimento fa ripartire il conteggio da adesso.
+- **AH-6 Ordine sulla TV**: scaduti, poi quelli che scendono col tempo (meno tempo rimasto prima: 2 round prima di 1 minuto), poi quelli a mano, poi quelli che salgono; a parità, l'ordine di creazione. In pausa: «⏸» accanto al valore.
+- **AH-7 Incontri**: nella finestra dell'incontro «Contatori TV (partono all'avvio)» con nome, valore, unità, verso e «nascondi il numero»; all'avvio dall'incontro partono da soli («N contatori TV» accanto al titolo); «Salva nell'incontro» nel pannello salva quelli in corso (non scaduti). «Copia come testo» e «Incolla incontro» usano la sezione `CONTATORI TV` con righe «- Il ponte crolla: 3 round · sale · numero nascosto» (a mano: «- Candele: 4 (a mano)»).
+- **AH-8 Prove**: `test_motore.js` 29 nuovi (1005); `prova_pagina.py` `prova4ctv` 35 controlli nuovi a 1366 e 390 px (975).
 
 ## Z8. Build 5c — come è stata applicata (08/11/2026)
 

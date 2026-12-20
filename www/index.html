@@ -100,6 +100,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .cont .cont-v{font-weight:600;min-width:2.2em;border-left:1px solid var(--riga);border-right:1px solid var(--riga)}
 .cont.finito{border-color:var(--rosso)}.cont.finito .cont-v{color:var(--rosso-chiaro)}
 .cont.pausa .cont-nome{opacity:.7}
+/* AH: contatori TV */
+.ctv{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0}.ctv .tenue{flex-basis:100%;margin-top:-2px}
+.cont.ultimo .cont-v{color:var(--oro)}.cont.scaduto{border-color:var(--rosso)}.cont.scaduto .cont-v{color:#fff;background:#C00000}
 .riga-classe{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:end;margin-bottom:6px}
 @media (max-width:600px){.riga-classe{grid-template-columns:1fr 1fr}.riga-classe .btn{justify-self:start}}
 /* AG2-D/F: descrizione riducibile, etichette automatiche */
@@ -749,6 +752,7 @@ function migra(c) { // formato versionato: qui le migrazioni future (schermo-v1 
   for (const i of x.incontri || []) migraIncontro(i); if (!x.ordine_incontri) x.ordine_incontri = 'manuale';
   for (const p of x.pg) for (const [k, v] of [['cerusico', 0], ['erborista', false], ['erborista_gradi', 0]]) if (p.scheda[k] === undefined) p.scheda[k] = v;
   migraEventi(x); // Build 5c
+  x.contatori_tv = x.contatori_tv || []; // AH
   return x;
 }
 function log(c, testo) { c.log.push({ R: c.tempo.R, testo }); if (c.log.length > 5000) c.log.splice(0, c.log.length - 5000); }
@@ -898,6 +902,7 @@ function avanza(camp, dR, meteo, rng, motivo, opz) {
     luciTempo(c, meteo, STRUMENTI, prec, t, rng);
     promemoriaTempo(c, prec, t);
     contatoriTempo(c, prec, t); // AG1-D
+    contatoriTVTempo(c, prec, t, !!(opz && opz.daTurno)); // AH
     eventiTempo(c, prec, t, rng, !!(opz && opz.marcia)); // AG4-B
     if (t % ROUND_GIORNO === 0 && t > prec) { c = cambioGiorno(c, meteo, rng); }
     prec = t;
@@ -1365,6 +1370,7 @@ function avviaCombattimento(camp, partecipanti, rng, oraReale, opz = {}) {
     incontro: opz.incontro || null, promemoria: clona(opz.promemoria || []) };
   log(c, 'Inizio del combattimento' + (opz.titolo ? ` (${opz.titolo})` : '') + ': ' + righe.map(r => `${etichetta(r)} ${r.totale}`).join(', '));
   for (const t of promemoriaRound(c)) log(c, `Round 1: ${t}`);
+  for (const k of opz.contatoriTV || []) aggiungiCTV(c, k); // AH: contatori TV salvati nell'incontro
   saltaFuori(c.combattimento);
   return c;
 }
@@ -1430,6 +1436,7 @@ const COMANDI = {
     }
     const nuovo = attuale(c.combattimento);
     c.combattimento.avvisi = nuovo ? inizioTurno(c, nuovo.id, rng) : [];
+    if (nuovo) inizioTurnoCTV(c, nuovo.id);
     return c;
   },
   ritardare(c, a, meteo, rng, ora) { // esce dall'ordine ed è «in attesa» finché non entra
@@ -1441,6 +1448,7 @@ const COMANDI = {
     saltaFuori(c.combattimento);
     const nuovo = attuale(c.combattimento);
     c.combattimento.avvisi = nuovo ? inizioTurno(c, nuovo.id, rng) : [];
+    if (nuovo) inizioTurnoCTV(c, nuovo.id);
     return c;
   },
   entraOra(c, a) { // chi ritardava si inserisce prima di chi sta agendo e agisce ora
@@ -1522,6 +1530,7 @@ function fineCombattimento(camp, oraReale, schedaDi) {
   }
   c.combattimento = null; c.n_comb = (c.n_comb || 0) + 1;
   ricaricaContatori(c, 'combattimento'); // AG1-C
+  fineCombattimentoCTV(c); // AH
   for (const p of c.pg) { const via = p.stato.malus.filter(m => m.durata.tipo === 'incontro');
     for (const m of via) togliDaElenco(c, p.stato.malus, m, `${p.scheda.nome}: finisce ${m.nome} (fine dell'incontro)`); }
   return { camp: c, riepilogo: rie };
@@ -2793,7 +2802,7 @@ function unisciMostri(lista, nuovi, rng, ora, soloMancanti, pref = 'm') {
 }
 
 // ---------- incontri (N)
-function incontroVuoto() { return { id: '', titolo: '', atto: '', capitolo: '', luogo: '', stato: 'da giocare', giocato_R: null, descrizione: '', note: '', tesoro: '', ricompense: ricompenseVuote(), partecipanti: [], promemoria: [] }; }
+function incontroVuoto() { return { id: '', titolo: '', atto: '', capitolo: '', luogo: '', stato: 'da giocare', giocato_R: null, descrizione: '', note: '', tesoro: '', ricompense: ricompenseVuote(), partecipanti: [], promemoria: [], contatori_tv: [] }; }
 function salvaIncontro(camp, inc, rng) {
   if (!String(inc.titolo || '').trim()) throw new Error('l\'incontro non ha un titolo');
   const c = clona(camp), x = migraIncontro({ ...incontroVuoto(), ...clona(inc) });
@@ -2801,6 +2810,7 @@ function salvaIncontro(camp, inc, rng) {
   for (const p of x.partecipanti) { if (!(Number.isInteger(p.n) && p.n >= 1)) throw new Error(`${p.nome || 'partecipante'}: quantità non valida`); if (!String(p.nome || '').trim()) throw new Error('partecipante senza nome'); }
   for (const p of x.promemoria) if (!(Number.isInteger(p.round) && p.round >= 1) || !String(p.testo || '').trim()) throw new Error('promemoria: round o testo non validi');
   x.promemoria.sort((a, b) => a.round - b.round);
+  x.contatori_tv = x.contatori_tv.map(k => modelloCTV(controllaCTV(k))); // AH
   if (!x.id) x.id = prossimoId(c, 'i');
   const i = c.incontri.findIndex(y => y.id === x.id); if (i < 0) c.incontri.push(x); else c.incontri[i] = x;
   return c;
@@ -3670,7 +3680,8 @@ function statoTV(camp, meteo, oraReale, opz) {
   if (imp.tv_meteo && meteo) { try { const m = meteoCorrente(camp, meteo); if (m) met = (m.ora && m.ora.length ? m.ora : m.voci).join(' + '); } catch (e) { met = null; } }
   const st = { campagna: camp.nome, combattimento: !!cb, data: imp.tv_ora ? formatoData(camp) : null, meteo: met, vuota: false,
     cartaMeteo: opz && opz.meteo && meteo ? cartaMeteoTV(camp, meteo) : null };
-  if (!cb) { st.vuota = !st.data && !st.meteo && !st.cartaMeteo; return st; }
+  st.contatori = contatoriTVSchermo(camp); st.altri = Math.max(0, (camp.contatori_tv || []).length - st.contatori.length); // AH
+  if (!cb) { st.vuota = !st.data && !st.meteo && !st.cartaMeteo && !st.contatori.length; return st; }
   const n = cb.ordine.length, visibile = r => r && !r.nascosta && !(r.stato === 'fuori' && imp.tv_fuori === 'tolte');
   const agibile = r => visibile(r) && r.stato !== 'fuori';
   const tipo = r => r.tipo === 'pg' ? 'pg' : r.alleato ? 'alleato' : 'nemico';
@@ -3893,6 +3904,7 @@ function ricompenseVuote() { return { xp_extra: [], tesoro: null, testo: '' }; }
 // incontri salvati: il vecchio «tesoro» (testo) passa nelle note del 💰 (AG3-B)
 function migraIncontro(inc) {
   if (inc.descrizione === undefined) inc.descrizione = '';
+  if (!Array.isArray(inc.contatori_tv)) inc.contatori_tv = []; // AH
   if (!inc.ricompense) inc.ricompense = ricompenseVuote();
   if (inc.tesoro) { if (!inc.ricompense.tesoro) inc.ricompense.tesoro = { livello: '', quantita: '', dove: '', note: '' };
     inc.ricompense.tesoro.note = [inc.ricompense.tesoro.note, inc.tesoro].filter(Boolean).join('\n'); inc.tesoro = ''; }
@@ -3946,6 +3958,7 @@ function testoIncontro(inc, schedaDi, opz = {}) {
       L.push(`- ${p.nome} (×${p.n})` + [s && s.gs !== '' ? `GS ${s.gs}` : '', p.modo === 'singolo' && p.n > 1 ? 'iniziativa per singolo' : '', p.nascosto ? 'nascosto all\'inizio' : '', p.imp ? 'impreparato' : '', p.nomeTv ? 'TV: ' + p.nomeTv : '', p.nota || ''].filter(Boolean).map(x => ' · ' + x).join('')); }
   }
   if (inc.promemoria.length) { L.push('', 'PROMEMORIA'); for (const p of inc.promemoria) L.push(`Round ${p.round}: ${p.testo}`); }
+  if ((inc.contatori_tv || []).length) { L.push('', 'CONTATORI TV'); for (const k of inc.contatori_tv) L.push(rigaCTV(k)); }
   const r = inc.ricompense || ricompenseVuote(), xp = schedaDi ? xpIncontro(inc, schedaDi).totale : 0;
   if (xp || r.xp_extra.length || r.tesoro || r.testo) {
     L.push('', '💰 RICOMPENSE');
@@ -3966,6 +3979,7 @@ const SEZ_INC = [
   ['note', /^(?:⚠️?\s*)?(?:NOTA PER IL GM|NOTA DEL GM|NOTA GM|NOTE DEL GM|NOTE)\s*:?$/i],
   ['partecipanti', /^(?:PARTECIPANTI|NEMICI)\s*:?$/i],
   ['promemoria', /^PROMEMORIA(?: PER ROUND)?\s*:?$/i],
+  ['contatori_tv', /^CONTATORI(?: TV| SULLA TV)\s*:?$/i],
   ['ricompense', /^(?:💰\s*)?RICOMPENS[EA]\b.*$/i],
   ['altro', /^(SVOLGIMENTO|SOLUZIONI ALTERNATIVE|RINFORZI|BOSS|FASI|CONDIZIONI DI VITTORIA)\b.*$/i],
 ];
@@ -4009,6 +4023,7 @@ function leggiIncontro(testo, trova) {
     }
     if (sez === 'descrizione') { agg('descrizione', t); continue; }
     if (sez === 'promemoria') continue;
+    if (sez === 'contatori_tv') { const k = leggiRigaCTV(t); if (k) inc.contatori_tv.push(k); else avvisi.push(`Contatore TV non riconosciuto: «${t}»`); continue; }
     agg('note', t); // note, sezioni senza campo, testo libero
   }
   inc.titolo = titolo;
@@ -4757,6 +4772,113 @@ function applicaImportazione(camp, ant, opz = {}) {
   return { camp: c, tabella: tabId };
 }
 
+// ================================================================== AH: contatori temporanei sulla TV (design doc v29)
+// { id, nome, valore, unita: round|minuti|ore|mano, dir: -1 scende | 1 sale, nascondi (numero), pausa, rif (R di partenza), turnoDi (riga), scaduto (R) }
+const UNITA_CTV = { round: 1, minuti: ROUND_MIN, ore: ROUND_ORA, mano: 0 };
+const NOMI_CTV = { round: ['round', 'round'], minuti: ['minuto', 'minuti'], ore: ['ora', 'ore'], mano: ['', ''] };
+const MAX_CTV_TV = 4;
+function controllaCTV(d) {
+  const nome = String(d.nome || '').trim(); if (!nome) throw new Error('scrivi il nome del contatore per i giocatori');
+  const unita = d.unita || 'round'; if (!(unita in UNITA_CTV)) throw new Error('unità del contatore non valida');
+  const dir = d.dir === 1 ? 1 : -1;
+  if (!(Number.isInteger(d.valore) && d.valore >= (dir < 0 ? 1 : 0))) throw new Error(dir < 0 ? 'il valore del contatore deve essere almeno 1' : 'valore del contatore non valido');
+  return { nome, valore: d.valore, unita, dir, nascondi: !!d.nascondi };
+}
+const modelloCTV = k => ({ nome: k.nome, valore: k.valore, unita: k.unita, dir: k.dir, nascondi: !!k.nascondi });
+function testoValoreCTV(k) { if (k.unita === 'mano') return String(k.valore); const u = NOMI_CTV[k.unita]; return `${k.valore} ${k.valore === 1 ? u[0] : u[1]}`; }
+function aggiungiCTV(c, d) {
+  const k = { id: prossimoId(c, 'tv'), ...controllaCTV(d), pausa: false, rif: c.tempo.R, turnoDi: null, scaduto: null };
+  c.contatori_tv = c.contatori_tv || []; c.contatori_tv.push(k);
+  log(c, `Contatore TV: ${k.nome} ${testoValoreCTV(k)}${k.dir > 0 ? ' (sale)' : ''}`); return k;
+}
+function salvaContatoreTV(camp, d) {
+  const c = clona(camp); c.contatori_tv = c.contatori_tv || [];
+  const cb = c.combattimento, turnoDi = d.turnoDi || null;
+  if (turnoDi && !((d.unita || 'round') === 'round' && cb && cb.righe[turnoDi])) throw new Error('«al turno di…» vale solo per i round, in combattimento');
+  let k;
+  if (d.id) {
+    k = c.contatori_tv.find(x => x.id === d.id); if (!k) throw new Error('contatore non trovato');
+    const n = controllaCTV(d), cambiaPasso = n.unita !== k.unita || turnoDi !== k.turnoDi;
+    Object.assign(k, n); if (cambiaPasso) k.rif = c.tempo.R; k.scaduto = null;
+  } else k = aggiungiCTV(c, d);
+  k.turnoDi = turnoDi;
+  return c;
+}
+function trovaCTV(c, id) { const k = (c.contatori_tv || []).find(x => x.id === id); if (!k) throw new Error('contatore non trovato'); return k; }
+function scadeCTV(c, k, R) {
+  k.valore = 0; k.scaduto = R;
+  c.coda.push({ id: prossimoId(c, 'q'), R, tipo: 'contatore', testo: `Contatore TV «${k.nome}»: scaduto.` });
+  log(c, `Contatore TV: ${k.nome} scaduto`);
+}
+// passo di un contatore: k volte nel suo verso
+function passoCTV(c, k, n, R) {
+  if (n <= 0 || k.scaduto !== null) return;
+  if (k.dir > 0) { k.valore += n; return; }
+  k.valore = Math.max(0, k.valore - n); if (k.valore === 0) scadeCTV(c, k, R);
+}
+function cambiaContatoreTV(camp, id, a) {
+  const c = clona(camp), k = trovaCTV(c, id), v = a.valore !== undefined ? a.valore : k.valore + (a.delta || 0);
+  if (!Number.isInteger(v)) throw new Error('valore non valido');
+  k.valore = Math.max(0, v);
+  if (k.dir < 0 && k.valore === 0) { if (k.scaduto === null) scadeCTV(c, k, c.tempo.R); }
+  else k.scaduto = null;
+  return c;
+}
+function pausaContatoreTV(camp, id, pausa) { const c = clona(camp), k = trovaCTV(c, id); k.pausa = !!pausa; if (!pausa) k.rif = c.tempo.R; return c; }
+function togliContatoreTV(camp, id) { const c = clona(camp), k = trovaCTV(c, id); c.contatori_tv = c.contatori_tv.filter(x => x !== k); log(c, `Contatore TV tolto: ${k.nome}`); return c; }
+// il riferimento «al turno di…» vale finché la riga è nell'ordine
+function ancoraCTV(c, k) { const cb = c.combattimento; return k.unita === 'round' && k.turnoDi && cb && cb.ordine.includes(k.turnoDi) ? k.turnoDi : null; }
+// l'orologio che avanza (chiamata da avanza): via gli scaduti da almeno un round, poi i passi
+function contatoriTVTempo(c, da, a, daTurno) {
+  if (a <= da || !(c.contatori_tv || []).length) return;
+  const via = c.contatori_tv.filter(k => k.scaduto !== null && a > k.scaduto);
+  if (via.length) c.contatori_tv = c.contatori_tv.filter(k => !via.includes(k));
+  for (const k of c.contatori_tv) {
+    const U = UNITA_CTV[k.unita]; if (!U || k.pausa) continue;
+    if (daTurno && ancoraCTV(c, k)) continue; // scende all'inizio del turno della sua creatura
+    passoCTV(c, k, Math.floor((a - k.rif) / U) - Math.floor((da - k.rif) / U), a);
+  }
+}
+function inizioTurnoCTV(c, rigaId) {
+  for (const k of c.contatori_tv || []) if (!k.pausa && ancoraCTV(c, k) === rigaId) passoCTV(c, k, 1, c.tempo.R);
+}
+function fineCombattimentoCTV(c) {
+  const via = (c.contatori_tv || []).filter(k => k.unita === 'round');
+  if (!via.length) return;
+  c.contatori_tv = c.contatori_tv.filter(k => !via.includes(k));
+  log(c, `Contatori TV tolti a fine combattimento: ${via.map(k => k.nome).join(', ')}`);
+}
+// ordine di scadenza: scaduti, poi quelli che scendono col tempo (meno tempo prima), a mano, quelli che salgono
+function ordinaCTV(lista) {
+  const chiave = k => k.scaduto !== null ? [0, 0] : k.dir < 0 && UNITA_CTV[k.unita] ? [1, k.valore * UNITA_CTV[k.unita]] : k.dir < 0 ? [2, k.valore] : [3, 0];
+  return lista.map((k, i) => ({ k, i, c: chiave(k) })).sort((a, b) => a.c[0] - b.c[0] || a.c[1] - b.c[1] || a.i - b.i).map(x => x.k);
+}
+function contatoriTVSchermo(c) {
+  return ordinaCTV(c.contatori_tv || []).slice(0, MAX_CTV_TV).map(k => ({ nome: k.nome, testo: k.scaduto !== null ? 'Scaduto' : k.nascondi ? '' : testoValoreCTV(k),
+    scaduto: k.scaduto !== null, ultimo: k.scaduto === null && k.dir < 0 && k.valore === 1, pausa: k.pausa && k.scaduto === null }));
+}
+// nell'app: come scende («al turno di Aria», «al cambio di round», «ogni minuto»…)
+function descriviCTV(c, k) {
+  const cb = c.combattimento, r = k.turnoDi && cb && cb.righe[k.turnoDi];
+  const verso = k.dir < 0 ? 'scende' : 'sale';
+  if (k.unita === 'mano') return `a mano, ${verso}`;
+  if (k.unita === 'round') return r ? `${verso} all'inizio del turno di ${etichetta(r)}` : `${verso} al cambio di round`;
+  return `${verso} ogni ${NOMI_CTV[k.unita][0]}`;
+}
+function salvaContatoriTVInIncontro(camp) {
+  const c = clona(camp), cb = c.combattimento; if (!cb || !cb.incontro) throw new Error('il combattimento non viene da un incontro');
+  const inc = c.incontri.find(x => x.id === cb.incontro); if (!inc) throw new Error('incontro non trovato');
+  inc.contatori_tv = (c.contatori_tv || []).filter(k => k.scaduto === null).map(modelloCTV); log(c, `Contatori TV salvati nell'incontro «${inc.titolo}»`); return c;
+}
+// testo dell'incontro: «- Il ponte crolla: 3 round · sale · numero nascosto»
+function rigaCTV(k) { return `- ${k.nome}: ${testoValoreCTV(k)}${k.unita === 'mano' ? ' (a mano)' : ''}${k.dir > 0 ? ' · sale' : ''}${k.nascondi ? ' · numero nascosto' : ''}`; }
+function leggiRigaCTV(t) {
+  const m = String(t).trim().match(/^[-•]?\s*(.+?)\s*:\s*(\d+)\s*(round|minut[oi]|or[ae])?\s*(\(a mano\))?\s*((?:·\s*[^·]+)*)$/i);
+  if (!m) return null;
+  const u = !m[3] ? (m[4] ? 'mano' : 'round') : /^round$/i.test(m[3]) ? 'round' : /^minut/i.test(m[3]) ? 'minuti' : 'ore', extra = (m[5] || '').toLowerCase();
+  try { return modelloCTV(controllaCTV({ nome: m[1], valore: +m[2], unita: u, dir: /\bsale\b/.test(extra) ? 1 : -1, nascondi: /nascost/.test(extra) })); } catch (e) { return null; }
+}
+
 return { FORMATO, ROUND_MIN, ROUND_ORA, ROUND_GIORNO, SCHEDA_VUOTA, IMPOSTAZIONI, clona,
   d, valoreD20, tira, calendarioReale, lunghezzaAnno, controllaCalendario, dataDaGiornoAnno, giornoAnnoDaData, scomponi, tempoAssoluto,
   formatoData, formatoDurata, durataInRound, stagione, esitoMeteo, effettiMeteo, tiraMeteo, impostaMeteo, scegliOpzioneMeteo, cambiaZona,
@@ -4789,6 +4911,7 @@ return { FORMATO, ROUND_MIN, ROUND_ORA, ROUND_GIORNO, SCHEDA_VUOTA, IMPOSTAZIONI
   TIPI_EVENTO, DADI_EVENTI, CAMPI_PROFILO, GRUPPI_PROFILO, iconaTipo, nomeDado, fmtNum, tipoDaTesto, profiloVuoto, schedaEventoVuota, tabellaVuota, oreQuando, controllaQuando, valoriDado, testoQuando,
   esitoProbabilita, controllaVoci, intervalloVoce, salvaTabella, eliminaTabella, impostaAuto, impostaTerritorio, azzeraUscite, salvaSchedaEvento, eliminaSchedaEvento, segnaEventoGiocato, titoloEvento,
   tabellaDallaGuida, tiraVoce, nomeVoce, tiraEvento, rispondiEvento, eventiInfo, riprendiRiposo, interrompiRiposo, migraEventi,
+  UNITA_CTV, NOMI_CTV, MAX_CTV_TV, salvaContatoreTV, cambiaContatoreTV, pausaContatoreTV, togliContatoreTV, contatoriTVSchermo, descriviCTV, testoValoreCTV, salvaContatoriTVInIncontro, rigaCTV, leggiRigaCTV,
   tiriNuovi, statoQuando, oreMarciaEventi, voceZip, leggiDocxXml, leggiEventiDocx, leggiProfilo, testoProfilo, leggiRighePremio, leggiTesoroRiga, leggiEventiJson, esportaEventi, applicaImportazione, FORMATO_EVENTI };
 })();
 if (typeof module !== 'undefined') module.exports = Motore;
@@ -5013,7 +5136,7 @@ function disegnaPG(p, attivo) {
 // ---------- seconda colonna: iniziativa
 function disegnaIniziativa() {
   const c = S.camp, cb = c.combattimento;
-  if (!cb) return `<div class="col-testa"><h2>Iniziativa</h2></div>${disegnaAvvio()}`;
+  if (!cb) return `<div class="col-testa"><h2>Iniziativa</h2><span class="spazio"></span><button class="btn min" data-az="ctvNuovo" title="Conto alla rovescia che vedono i giocatori sulla TV">+ Contatore TV</button></div>${disegnaCTV()}${disegnaAvvio()}`;
   const a = M.attuale(cb);
   const pros = cb.ordine.slice(cb.turno + 1).map(id => cb.righe[id]).filter(r => r.stato !== 'fuori').slice(0, 2).map(M.etichetta);
   const timer = cb.timer ? `<span class="timer" id="timer"></span>` : '';
@@ -5027,7 +5150,7 @@ function disegnaIniziativa() {
   const attesa = cb.attesa.map(id => `<div class="fila"><span class="spazio">${esc(M.etichetta(cb.righe[id]))} <span class="tenue piccolo">in attesa</span></span>
       <button class="btn min oro" data-az="entraOra" data-id="${id}">Entra ora</button></div>`).join('');
   const incCb = cb.incontro && c.incontri.find(x => x.id === cb.incontro);
-  return `<div class="col-testa"><h2>Iniziativa</h2><span class="num tenue">Round ${cb.round}</span><span class="spazio"></span>${timer}</div>
+  return `<div class="col-testa"><h2>Iniziativa</h2><span class="num tenue">Round ${cb.round}</span><span class="spazio"></span>${timer}<button class="btn min" data-az="ctvNuovo" title="Conto alla rovescia che vedono i giocatori sulla TV">+ Contatore TV</button></div>
     ${incCb ? `<div class="fila"><button class="btn min oro" data-az="infoIncontro" data-id="${incCb.id}" title="Descrizione, note e ricompense dell'incontro">📖 ${esc(incCb.titolo)}</button></div>` : ''}
     <div class="barra-turno"><span class="tenue piccolo">Tocca a</span><span class="chi">${a ? esc(M.etichetta(a)) : '—'}</span>
       ${a && a.prepara ? `<span class="piccolo">Azione preparata: ${esc(a.prepara.azione)}${a.prepara.innesco ? ' — se ' + esc(a.prepara.innesco) : ''}</span>` : ''}
@@ -5038,6 +5161,7 @@ function disegnaIniziativa() {
       <button class="btn" data-az="indietro" ${cb.storia.length ? '' : 'disabled'}>◂ Indietro</button>
       <button class="btn" data-az="cmd" data-c="ritardare">Ritardare</button>
       ${cb.timer ? `<button class="btn" data-az="cmd" data-c="pausa">${cb.timer.pausa !== null ? 'Riprendi' : 'Pausa'}</button>` : ''}</div>
+    ${disegnaCTV()}
     <ol class="ordine">${righe}</ol>
     ${attesa ? `<div class="pannello"><h3>In attesa</h3>${attesa}</div>` : ''}
     ${S.ui.sel && cb.righe[S.ui.sel] ? disegnaAzioniRiga(cb.righe[S.ui.sel]) : '<p class="tenue piccolo">Tocca una riga per le sue azioni (Preparare, Punto eroe, Separa, Fuori combattimento, Nascondi, Nome TV, Correggi) e, se ha una scheda, per lo stat block di lato.</p>'}
@@ -5088,7 +5212,7 @@ function disegnaAvvio() {
       <input type="text" class="nome-tv" data-bind="nemici.${i}.nomeTv" value="${esc(x.nomeTv || '')}" placeholder="Nome TV (facoltativo, es. Figura incappucciata)" aria-label="Nome per i giocatori"></div>`).join('');
   const inc = av.incontro && c.incontri.find(x => x.id === av.incontro);
   return `<div class="pannello" id="avvio"><h3>Avvio del combattimento</h3>
-      ${inc ? `<div class="fila"><button class="btn min oro" data-az="infoIncontro" data-id="${inc.id}" title="Descrizione, note e ricompense dell'incontro">📖 ${esc(inc.titolo)}</button>${(av.promemoria || []).length ? `<span class="tenue piccolo">${av.promemoria.length} promemoria per round</span>` : ''}<button class="btn min" data-az="staccaIncontro" title="Avvia senza l'incontro">✕</button></div>` : ''}
+      ${inc ? `<div class="fila"><button class="btn min oro" data-az="infoIncontro" data-id="${inc.id}" title="Descrizione, note e ricompense dell'incontro">📖 ${esc(inc.titolo)}</button>${(av.promemoria || []).length ? `<span class="tenue piccolo">${av.promemoria.length} promemoria per round</span>` : ''}${(av.contatoriTV || []).length ? `<span class="tenue piccolo">${av.contatoriTV.length} ${av.contatoriTV.length === 1 ? 'contatore' : 'contatori'} TV</span>` : ''}<button class="btn min" data-az="staccaIncontro" title="Avvia senza l'incontro">✕</button></div>` : ''}
       <label class="spunta piccolo"><input type="checkbox" data-az-cambio="usaD20" ${av.usaD20 ? 'checked' : ''}> Inserisco il d20 dei PG (l'app aggiunge il bonus; 20 = 30, 1 = −10)</label>
       ${pg || '<span class="tenue piccolo">Nessun PG nella campagna.</span>'}
       <h3>Nemici</h3><div class="tab-nemici">${nem}</div>
@@ -5352,7 +5476,7 @@ const AZ = {
       part.push({ tipo: 'pg', pgId: p.id, impreparato: x.imp, ...(av.usaD20 ? { d20: +v } : { totale: +v }) }); }
     for (const x of av.nemici) if (String(x.nome).trim()) part.push({ tipo: 'nemico', nome: x.nome.trim(), bonus: +x.bonus || 0, n: Math.max(1, +x.n || 1), modo: x.modo, impreparato: x.imp, nascosto: x.nascosto, nomeTv: x.nomeTv,
       rif: x.rif || null, pf: x.rif ? M.pfDaScheda(schedaDi(x.rif)) : null, alleato: !!x.alleato });
-    applica(M.avviaCombattimento(c, part, rng, Date.now(), av.incontro ? { incontro: av.incontro, promemoria: av.promemoria, titolo: av.titolo } : {})); S.ui.sel = null; S.ui.avvio = null; S.ui.fuga = {}; disegna();
+    applica(M.avviaCombattimento(c, part, rng, Date.now(), av.incontro ? { incontro: av.incontro, promemoria: av.promemoria, contatoriTV: av.contatoriTV || [], titolo: av.titolo } : {})); S.ui.sel = null; S.ui.avvio = null; S.ui.fuga = {}; disegna();
   },
   selRiga(el) { S.ui.sel = S.ui.sel === el.dataset.id ? null : el.dataset.id;
     const r = S.ui.sel && S.camp.combattimento.righe[S.ui.sel]; if (r && r.rif) { S.ui.vista = { rif: r.rif, riga: r.id }; S.ui.scheda = 'vista'; } disegna(); },
@@ -6064,6 +6188,7 @@ function disegnaIncontro(inc) {
         <span class="tenue piccolo">${esc([p.nota || '', p.modo === 'singolo' && p.n > 1 ? 'iniziativa per singolo' : p.n > 1 ? 'iniziativa per tipo' : '', p.nascosto ? 'nascosto all\'inizio' : '', p.nomeTv ? 'TV: ' + p.nomeTv : '', s ? (s.gs !== '' ? 'GS ' + s.gs : '') : p.rif ? 'scheda non trovata' : 'senza scheda'].filter(Boolean).join(' · '))}</span></span>
         ${s ? `<button class="btn min" data-az="vediScheda" data-rif="${rifStr(p.rif)}">Scheda</button>` : ''}</li>`; }).join('')}</ul>
     ${inc.promemoria.length ? `<h4 class="sotto">Promemoria per round</h4>${inc.promemoria.map(p => `<div class="piccolo"><b class="num">Round ${p.round}</b> ${esc(p.testo)}</div>`).join('')}` : ''}
+    ${(inc.contatori_tv || []).length ? `<h4 class="sotto">Contatori TV</h4>${inc.contatori_tv.map(k => `<div class="piccolo">${esc(M.rigaCTV(k).replace(/^- /, ''))}</div>`).join('')}` : ''}
     ${htmlRicompense(inc)}
     <div class="fila"><button class="btn prim" data-az="avviaIncontro" data-id="${inc.id}">Avvia</button><button class="btn" data-az="modificaIncontro" data-id="${inc.id}">Modifica</button>
       <button class="btn" data-az="duplicaIncontro" data-id="${inc.id}">Duplica</button><button class="btn oro" data-az="copiaIncontro" data-id="${inc.id}">Copia come testo</button><span class="spazio"></span><button class="btn min peric" data-az="eliminaIncontro" data-id="${inc.id}">Elimina</button></div></div>`;
@@ -6285,6 +6410,9 @@ function finestraIncontro(id, iniziale, avvisiImp) {
         <button class="btn min" data-ic="togliP" data-i="${i}" aria-label="Togli">✕</button></div>`).join('')}<div class="fila"><button class="btn min prim" data-ic="sceltaP">+ Partecipante dal bestiario</button><button class="btn min" data-ic="aggP">+ Senza scheda</button></div></fieldset>
     <fieldset><legend>Promemoria per round</legend>${W.promemoria.map((p, i) => `<div class="riga-tab">${campoS(W, `promemoria.${i}.round`, 'Round', 'i')}${campoS(W, `promemoria.${i}.testo`, 'Promemoria', 't', { span: 3, ph: 'es. crolla il ponte' })}
         <button class="btn min" data-ic="togliR" data-i="${i}" aria-label="Togli">✕</button></div>`).join('')}<button class="btn min" data-ic="aggR">+ Promemoria</button></fieldset>
+    <fieldset><legend>Contatori TV (partono all'avvio)</legend>${(W.contatori_tv = W.contatori_tv || []).map((k, i) => `<div class="riga-tab">${campoS(W, `contatori_tv.${i}.nome`, 'Nome per i giocatori', 't', { span: 2, ph: 'es. Il ponte crolla' })}${campoS(W, `contatori_tv.${i}.valore`, 'Valore', 'i')}
+        ${campoS(W, `contatori_tv.${i}.unita`, 'Unità', 'sel', { opz: [['round', 'round'], ['minuti', 'minuti'], ['ore', 'ore'], ['mano', 'a mano']] })}${campoS(W, `contatori_tv.${i}.dir`, 'Verso', 'sel', { opz: [['-1', 'scende'], ['1', 'sale']] })}${campoS(W, `contatori_tv.${i}.nascondi`, 'nascondi il numero', 'c')}
+        <button class="btn min" data-ic="togliK" data-i="${i}" aria-label="Togli">✕</button></div>`).join('')}<button class="btn min" data-ic="aggK">+ Contatore TV</button></fieldset>
     ${campoS(W, 'note', 'Note (**grassetto**, elenchi con «- »)', 'a', { righe: 4 })}<div id="inc-anteprima" class="note-inc piccolo">${mdLite(W.note)}</div>
     <fieldset><legend>💰 Ricompense</legend><div id="inc-xp">${xpTot()}</div>
       ${W.ricompense.xp_extra.map((x, i) => `<div class="riga-tab">${campoS(W, `ricompense.xp_extra.${i}.xp`, 'XP in più', 'i')}${campoS(W, `ricompense.xp_extra.${i}.motivo`, 'Motivo', 't', { span: 3, ph: 'es. via pacifica' })}
@@ -6295,6 +6423,7 @@ function finestraIncontro(id, iniziale, avvisiImp) {
   const azioni = [{ testo: 'Annulla' }, { testo: orig ? 'Salva' : 'Crea', classe: 'prim', fn: () => {
     for (const p of W.partecipanti) { p.n = Number(p.n); if (!p.nome && p.rif) { const s = schedaDi(p.rif); if (s) p.nome = s.nome; } }
     for (const x of W.ricompense.xp_extra) x.xp = Number(x.xp);
+    for (const k of W.contatori_tv || []) { k.valore = Number(k.valore); k.dir = Number(k.dir); }
     for (const p of W.partecipanti) if (p._imp && p._imp.stato === 'manca' && !p.rif) delete p._imp;
     let base = S.camp, nuove = 0; if (imp) { const r = creaSchedeImportate(W); base = r.camp; nuove = r.nuove; }
     const c2 = M.salvaIncontro(base, W); const nuovo = orig ? orig.id : c2.incontri[c2.incontri.length - 1].id;
@@ -6317,6 +6446,8 @@ function finestraIncontro(id, iniziale, avvisiImp) {
     if (a === 'togliP') W.partecipanti.splice(+b.dataset.i, 1);
     if (a === 'aggR') W.promemoria.push({ round: (W.promemoria.at(-1) || { round: 0 }).round + 1, testo: '' });
     if (a === 'togliR') W.promemoria.splice(+b.dataset.i, 1);
+    if (a === 'aggK') W.contatori_tv.push({ nome: '', valore: 3, unita: 'round', dir: -1, nascondi: false });
+    if (a === 'togliK') W.contatori_tv.splice(+b.dataset.i, 1);
     ridisegna(); });
   return el;
 }
@@ -6395,13 +6526,13 @@ Object.assign(AZ, {
   avviaIncontro(el) {
     const c = S.camp, inc = c.incontri.find(x => x.id === el.dataset.id);
     if (c.combattimento) throw new Error('C\'è già un combattimento in corso: chiudilo prima, oppure usa «+ Rinforzi»');
-    const av = nuovoAvvio(); av.campagna = c.id; av.incontro = inc.id; av.titolo = inc.titolo; av.promemoria = M.clona(inc.promemoria);
+    const av = nuovoAvvio(); av.campagna = c.id; av.incontro = inc.id; av.titolo = inc.titolo; av.promemoria = M.clona(inc.promemoria); av.contatoriTV = M.clona(inc.contatori_tv || []);
     av.nemici = inc.partecipanti.map(p => { const x = M.nemicoDaPartecipante(p, schedaDi); return { nome: x.nome, bonus: x.bonus, n: x.n, modo: x.modo, imp: x.imp, nascosto: x.nascosto, nomeTv: x.nomeTv, rif: x.rif }; });
     if (!av.nemici.length) av.nemici = [{ nome: '', bonus: 0, n: 1, modo: 'tipo', imp: false, nascosto: false, nomeTv: '' }];
     S.ui.avvio = av; disegna(); const p = $('#avvio'); if (p) p.scrollIntoView({ block: 'start' });
     avviso('Inserisci l\'iniziativa dei PG e premi «Tira e avvia»');
   },
-  staccaIncontro() { const av = S.ui.avvio; delete av.incontro; delete av.titolo; delete av.promemoria; disegna(); },
+  staccaIncontro() { const av = S.ui.avvio; delete av.incontro; delete av.titolo; delete av.promemoria; delete av.contatoriTV; disegna(); },
   fuga(el) { S.ui.fuga[el.dataset.id] = !S.ui.fuga[el.dataset.id]; disegna(); },
   dannoRiga(el) { finestraPFriga(el.dataset.id, 'danno'); },
   curaRiga(el) { finestraPFriga(el.dataset.id, 'cura'); },
@@ -7344,6 +7475,12 @@ const CSS_TV = `.tv{container-type:size;--k:1;position:relative;width:100%;heigh
 .tv-cm-ef{font-size:calc(3.9cqmin * var(--k));line-height:1.35;color:#E3D8C3}.tv-cm-ef b{font-family:'Spectral SC',Georgia,serif;color:#D4A84B;font-weight:700;margin-right:1.4cqmin}
 .tv-cm-mare{font-size:calc(3.9cqmin * var(--k));color:#9CC3D9}
 .tv.in-comb .tv-cm-tit{font-size:calc(5.2cqmin * var(--k))}
+.tv-ctv{display:flex;flex-wrap:wrap;gap:calc(1.2cqmin * var(--k)) 2.4cqmin;font-size:calc(5.2cqmin * var(--k))}
+.tv-ctv>span{display:inline-flex;align-items:baseline;gap:1.6cqmin;border:.3cqmin solid #8B6914;border-radius:1cqmin;padding:.2cqmin 2cqmin;background:rgb(0 0 0 / .3);white-space:nowrap}
+.tv-ctv .n{font-family:'IBM Plex Mono',monospace;font-weight:500;color:#ECE3D1}.tv-ctv .ultimo .n{color:#F2C766;font-weight:700}
+.tv-ctv .scaduto{border-color:#F07A6E}.tv-ctv .scaduto .n{color:#fff;background:#C00000;border-radius:.6cqmin;padding:0 1.2cqmin;font-weight:700}
+.tv-ctv .p{font-size:.7em;color:#A5977F}.tv-ctv .altri{border:0;background:none;color:#A5977F;font-size:.8em}
+.tv-quieto .tv-ctv{justify-content:center}
 [data-rot]{container-type:size;position:relative;overflow:hidden}
 [data-rot="90"]>.tv,[data-rot="270"]>.tv{position:absolute;left:50%;top:50%;width:100cqh;height:100cqw;transform:translate(-50%,-50%) rotate(90deg)}
 [data-rot="270"]>.tv{transform:translate(-50%,-50%) rotate(-90deg)}
@@ -7355,10 +7492,11 @@ function htmlTV(st) {
   const cm = st.cartaMeteo ? `<div class="tv-carta tv-cm"><span class="tv-lab">Meteo</span><div class="tv-cm-tit">${h(st.cartaMeteo.titolo)}</div>
       ${st.cartaMeteo.effetti.map(e => `<div class="tv-cm-ef">${st.cartaMeteo.effetti.length > 1 || e.nome !== st.cartaMeteo.titolo ? `<b>${h(e.nome)}</b>` : ''}${h(e.testo)}</div>`).join('')}${st.cartaMeteo.mare ? `<div class="tv-cm-mare">${h(st.cartaMeteo.mare)}</div>` : ''}</div>` : '';
   const piede = [st.data, st.cartaMeteo ? null : st.meteo].filter(Boolean).map(x => `<span>${h(x)}</span>`).join('');
+  const ctv = (st.contatori || []).length ? `<div class="tv-ctv">${st.contatori.map(k => `<span class="${k.scaduto ? 'scaduto' : k.ultimo ? 'ultimo' : ''}">⏳ ${h(k.nome)}${k.testo ? ` <b class="n">${h(k.testo)}</b>` : ''}${k.pausa ? '<span class="p">⏸</span>' : ''}</span>`).join('')}${st.altri ? `<span class="altri">+${st.altri} ${st.altri === 1 ? 'altro' : 'altri'}</span>` : ''}</div>` : '';
   if (!st.combattimento) {
     if (st.vuota) return cornice('<div class="tv-nulla">Nessun combattimento</div>');
-    if (cm) return cornice(`${st.data ? `<div class="tv-tit lunga" data-cede="1"><b>${h(st.data)}</b></div>` : ''}${cm}`);
-    return cornice(`<div class="tv-quieto"><div class="tv-orn">◆ ◆ ◆</div>${st.data ? `<div class="tv-data">${h(st.data)}</div>` : ''}${st.meteo ? `<div class="tv-meteo">${h(st.meteo)}</div>` : ''}<div class="tv-orn">◆ ◆ ◆</div></div>`);
+    if (cm) return cornice(`${st.data ? `<div class="tv-tit lunga" data-cede="1"><b>${h(st.data)}</b></div>` : ''}${ctv}${cm}`);
+    return cornice(`<div class="tv-quieto"><div class="tv-orn">◆ ◆ ◆</div>${st.data ? `<div class="tv-data">${h(st.data)}</div>` : ''}${st.meteo ? `<div class="tv-meteo">${h(st.meteo)}</div>` : ''}${ctv}<div class="tv-orn">◆ ◆ ◆</div></div>`);
   }
   const v = x => `<span class="tipo-${x.tipo}"><i class="tv-tipo"></i><span class="t-${x.tipo}${x.fuori ? ' fuori' : ''}">${h(x.nome)}</span></span>`;
   let sep = null; const pross = [], resto = [];
@@ -7375,6 +7513,7 @@ function htmlTV(st) {
     ${pross.length ? `<div class="tv-pross" data-cede="3">${pross.join('')}</div>` : ''}
     ${cm || (resto.length ? `<div class="tv-resto" data-cede="2">${resto.join('')}</div>` : '')}
     ${st.attesa && st.attesa.length ? `<div class="tv-attesa" data-cede="2"><b>In attesa</b> ${st.attesa.map(h).join(', ')}</div>` : ''}
+    ${ctv}
     ${piede ? `<div class="tv-piede" data-cede="1">${piede}</div>` : ''}`, ' in-comb');
 }
 // Adatta il testo della TV alla finestra (stesso codice nella pagina, nel riquadro, nel Picture-in-Picture e nella finestra TV di Windows).
@@ -7514,6 +7653,7 @@ async function finestraTV() {
         <button class="btn" type="button" data-tv="sposta" ${TVDESK && info.schermi > 1 ? '' : 'disabled'}>Sposta sulla TV</button>
         <button class="btn" type="button" data-tv="ripristina">Ripristina</button>
         <button class="btn" type="button" data-tv="ruota" title="Gira la TV di 90° in senso orario">Ruota ↻</button> <span class="chip" data-tv-rot>${info.rot || 0}°</span></div>
+      ${S.camp ? '<div class="fila"><button class="btn oro" type="button" data-tv="contatore">+ Contatore TV</button><span class="tenue piccolo">conto alla rovescia per i giocatori</span></div>' : ''}
       ${!TVDESK ? '<p class="tenue piccolo">«Sposta sulla TV» c\'è solo nell\'app Windows.</p>' : info.schermi < 2 ? '<p class="tenue piccolo">Un solo schermo collegato.</p>' : ''}
       <label class="spunta"><input type="checkbox" name="blocca" ${info.bloccata ? 'checked' : ''}> Blocca posizione</label>
       <label class="spunta"><input type="checkbox" name="meteo" ${TV.meteo ? 'checked' : ''}> Meteo sulla TV <span class="tenue piccolo">(tempo di adesso e i suoi effetti; anche dal pannello Meteo)</span></label>
@@ -7523,6 +7663,7 @@ async function finestraTV() {
         const k = b.dataset.tv, id = el.dataset.fin;
         try {
           if (k === 'ruota') { let g; if (TVDESK) { const r = await TVDESK.comando('ruota'); if (r && r.errore) throw new Error(r.errore); g = r.rot; } else { ruotaWeb(); g = Riq.rot; } el.querySelector('[data-tv-rot]').textContent = g + '°'; return; } // il menu resta aperto: si gira più volte di seguito
+          if (k === 'contatore') { chiudi(id); finestraCTV(); return; }
           if (k === 'mostra') mostraNascondiTV();
           else if (k === 'sposta') { const r = await TVDESK.comando('sposta'); if (r && r.errore) throw new Error(r.errore); avviso('TV spostata sullo schermo ' + r.schermo); }
           else if (k === 'ripristina') { if (TVDESK) await TVDESK.comando('ripristina'); else { Riq.pos = null; Riq.bloccata = false; Riq.rot = 0; salvaRiq(); const r = $('#tv-riquadro'); if (r) posizionaRiq(r); applicaRotWeb(); } avviso('Posizione, dimensione e orientamento predefiniti'); }
@@ -7543,6 +7684,49 @@ function finestraNomeTv(id) {
     azioni: [{ testo: 'Annulla' }, { testo: 'Salva', classe: 'prim', fn: f => applica(M.comando(S.camp, 'nomeTv', { id, nomeTv: testo(f, 'n') }, MET, rng, Date.now())) }] });
 }
 Object.assign(AZ, { menuTV() { return finestraTV(); }, nomeTv(el) { finestraNomeTv(el.dataset.id); }, meteoTV() { meteoSullaTV(); } });
+
+// ---------- AH: contatori temporanei sulla TV
+function disegnaCTV() {
+  const c = S.camp, L = c.contatori_tv || [], cb = c.combattimento; if (!L.length) return '';
+  const salva = cb && cb.incontro ? '<button class="btn min" data-az="ctvInIncontro" title="Salva questi contatori nell\'incontro">Salva nell\'incontro</button>' : '';
+  return `<div class="pannello" id="p-ctv"><div class="fila"><h3>Contatori TV</h3><span class="spazio"></span>${salva}</div>${L.map(k => `<div class="ctv"><span class="cont${k.scaduto !== null ? ' scaduto' : k.dir < 0 && k.valore === 1 ? ' ultimo' : ''}${k.pausa ? ' pausa' : ''}">
+      <button type="button" class="cont-nome" data-az="ctvModifica" data-id="${k.id}" title="Modifica">⏳ ${esc(k.nome)}${k.pausa ? ' ⏸' : ''}</button>
+      <button type="button" class="cont-pm" data-az="ctvDelta" data-id="${k.id}" data-d="-1" aria-label="Meno">−</button>
+      <button type="button" class="cont-v num" data-az="ctvValore" data-id="${k.id}" title="Scrivi il valore">${k.scaduto !== null ? 'Scaduto' : esc(M.testoValoreCTV(k))}</button>
+      <button type="button" class="cont-pm" data-az="ctvDelta" data-id="${k.id}" data-d="1" aria-label="Più">+</button></span>
+      ${k.unita !== 'mano' && k.scaduto === null ? `<button class="btn min" data-az="ctvPausa" data-id="${k.id}" aria-label="${k.pausa ? 'Riprendi' : 'Pausa'}" title="${k.pausa ? 'Riprendi' : 'Pausa'}">${k.pausa ? '▶' : '⏸'}</button>` : ''}<button class="btn min peric" data-az="ctvTogli" data-id="${k.id}" aria-label="Togli" title="Togli">✕</button>
+      <span class="tenue piccolo">${esc(M.descriviCTV(c, k))}${k.nascondi ? ' · numero nascosto sulla TV' : ''}</span></div>`).join('')}</div>`;
+}
+function finestraCTV(id) {
+  const c = S.camp, cb = c.combattimento, k = id ? c.contatori_tv.find(x => x.id === id) : null;
+  const righe = cb ? cb.ordine.map(r => cb.righe[r]) : [];
+  const el = apri({ titolo: k ? `Contatore TV: ${esc(k.nome)}` : 'Nuovo contatore TV', corpo: `<p class="tenue piccolo">Un conto alla rovescia che i giocatori vedono sulla TV (es. «Il ponte crolla: 3 round»).</p>
+      <div class="griglia"><label class="campo" style="grid-column:span 2"><span>Nome per i giocatori</span><input type="text" name="nome" value="${esc(k ? k.nome : '')}" placeholder="es. Il ponte crolla, Benedizione"></label>
+        <label class="campo"><span>Valore</span><input type="number" name="valore" min="0" value="${k ? k.valore : 3}" data-etichetta="Valore"></label>
+        <label class="campo"><span>Unità</span><select name="unita">${[['round', 'round'], ['minuti', 'minuti'], ['ore', 'ore'], ['mano', 'a mano']].map(([v, x]) => `<option value="${v}" ${(k ? k.unita : 'round') === v ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+        <label class="campo"><span>Verso</span><select name="dir"><option value="-1" ${!k || k.dir < 0 ? 'selected' : ''}>scende</option><option value="1" ${k && k.dir > 0 ? 'selected' : ''}>sale</option></select></label>
+        ${cb ? `<label class="campo" data-turno><span>Scende</span><select name="turno"><option value="">al cambio di round</option>${righe.map(r => `<option value="${r.id}" ${k && k.turnoDi === r.id ? 'selected' : ''}>all'inizio del turno di ${esc(M.etichetta(r))}</option>`).join('')}</select></label>` : ''}</div>
+      <label class="spunta"><input type="checkbox" name="nascondi" ${k && k.nascondi ? 'checked' : ''}> Nascondi il numero <span class="tenue piccolo">(la TV mostra solo il nome)</span></label>
+      <p class="tenue piccolo">Minuti e ore seguono l'orologio; fuori dal combattimento 10 round = 1 minuto. A 0 la TV mostra «Scaduto» per un round, poi sparisce; a fine combattimento quelli in round si tolgono.</p>`,
+    azioni: [{ testo: 'Annulla' }, { testo: k ? 'Salva' : 'Aggiungi', classe: 'prim', fn: f => {
+      const unita = val(f, 'unita').value, tr = val(f, 'turno');
+      applica(M.salvaContatoreTV(S.camp, { id: k ? k.id : undefined, nome: testo(f, 'nome'), valore: intero(f, 'valore'), unita, dir: +val(f, 'dir').value, nascondi: spunta(f, 'nascondi'), turnoDi: tr && unita === 'round' ? tr.value || null : null }));
+    } }] });
+  const turno = () => { const x = el.querySelector('[data-turno]'); if (x) x.hidden = val(el, 'unita').value !== 'round'; };
+  el.addEventListener('change', turno); turno();
+  return el;
+}
+Object.assign(AZ, {
+  ctvNuovo() { finestraCTV(); },
+  ctvModifica(el) { finestraCTV(el.dataset.id); },
+  ctvDelta(el) { applica(M.cambiaContatoreTV(S.camp, el.dataset.id, { delta: +el.dataset.d })); },
+  ctvPausa(el) { const k = S.camp.contatori_tv.find(x => x.id === el.dataset.id); applica(M.pausaContatoreTV(S.camp, k.id, !k.pausa)); },
+  ctvTogli(el) { applica(M.togliContatoreTV(S.camp, el.dataset.id)); },
+  ctvValore(el) { const k = S.camp.contatori_tv.find(x => x.id === el.dataset.id);
+    apri({ titolo: esc(k.nome), corpo: `<label class="campo"><span>Valore${k.unita !== 'mano' ? ` (${k.unita})` : ''}</span><input type="number" name="v" min="0" value="${k.valore}" data-etichetta="Valore"></label>`,
+      azioni: [{ testo: 'Annulla' }, { testo: 'Salva', classe: 'prim', fn: f => applica(M.cambiaContatoreTV(S.camp, k.id, { valore: intero(f, 'v') })) }] }); },
+  ctvInIncontro() { applica(M.salvaContatoriTVInIncontro(S.camp)); avviso('Contatori TV salvati nell\'incontro'); },
+});
 
 // ================================================================= Build 4b: bestiario dalla pagina iniziale (sezione AF)
 function disegnaBestiarioHome() {
@@ -7655,7 +7839,7 @@ function finestraContatore(chi, id) {
           <label class="campo"><span>Ogni</span><input type="number" name="ogni" min="1" value="${t ? t.ogni : 1}" data-etichetta="Ogni"></label>
           <label class="campo"><span>Unità</span><select name="unita">${Object.keys(M.UNITA_CONT).map(k => `<option value="${k}" ${(t ? t.unita : 'ore') === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label></div>
         <p class="tenue piccolo">I round contano in combattimento; fuori dal combattimento 10 round = 1 minuto dell'orologio. Si ferma a 0 (o al massimo, se sale) con un avviso.</p></fieldset>
-      <p class="tenue piccolo">La ricarica riporta il contatore al massimo (senza massimo, al valore iniziale). Sulla TV i contatori non compaiono.</p>`,
+      <p class="tenue piccolo">La ricarica riporta il contatore al massimo (senza massimo, al valore iniziale). Questi contatori non vanno sulla TV: per i giocatori c'è «+ Contatore TV» nell'Iniziativa.</p>`,
     azioni: [...(x ? [{ testo: 'Elimina', classe: 'peric', fn: () => applica(M.eliminaContatore(S.camp, chi, id)) },
       { testo: 'Ricarica ora', fn: () => applica(M.ricaricaContatore(S.camp, chi, id)) },
       ...(t ? [{ testo: t.pausa ? 'Riprendi' : 'Pausa', fn: () => applica(M.pausaContatore(S.camp, chi, id, !t.pausa)) }] : [])] : []),

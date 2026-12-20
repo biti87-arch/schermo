@@ -1,6 +1,6 @@
 # Schermo del Narratore
 
-Schermo del GM della Collana: campagne, PG, iniziativa, orologio e meteo (Tabelle del Tempo Atmosferico v1.0: 17 zone), scorte e Foraggiare, compagnia (accompagnatori e animali), malus e bonus (con i tipi di bonus e i modelli), veleni e malattie, ferite gravi ed emorragie, condizioni con i testi completi, Fallimenti critici, bestiario e PNG (con «Incolla» degli stat block), incontri, tattiche nella barra del turno, dadi, fonti di luce, promemoria, log per sessione, Prontuario, marcia e incontri casuali, **finestra TV** con l'iniziativa per i giocatori (F9 mostra/nasconde da qualsiasi programma, F10 turno successivo facoltativo). Pensato soprattutto per il PC (Windows) accanto a Foundry sulla TV; anche Android (senza la finestra TV).
+Schermo del GM della Collana: campagne, PG, iniziativa, orologio e meteo (Tabelle del Tempo Atmosferico v1.0: 17 zone), scorte e Foraggiare, compagnia (accompagnatori e animali), malus e bonus (con i tipi di bonus e i modelli), veleni e malattie, ferite gravi ed emorragie, condizioni con i testi completi, Fallimenti critici, bestiario e PNG (con «Incolla» degli stat block), incontri, tattiche nella barra del turno, dadi, fonti di luce, promemoria, log per sessione, **contatori temporanei sulla TV**, Prontuario, marcia e incontri casuali, **finestra TV** con l'iniziativa per i giocatori (F9 mostra/nasconde da qualsiasi programma, F10 turno successivo facoltativo). Pensato soprattutto per il PC (Windows) accanto a Foundry sulla TV; anche Android (senza la finestra TV).
 
 ## Scaricare l'app
 Nella pagina **Releases** del repository:
@@ -46,4 +46,4 @@ Le icone (schermo del GM a tre ante e d20 su fondo marrone brace) si rigenerano 
 - La TV non mostra mai PF, malus, condizioni, tattiche, né i nomi veri delle creature con il nome per i giocatori; le nascoste non compaiono, nemmeno nel loro turno.
 
 ## Decisioni di design
-Vedi `Schermo_app_design_v28.md` (nel repo e nel progetto della Collana).
+Vedi `Schermo_app_design_v29.md` (nel repo e nel progetto della Collana).
