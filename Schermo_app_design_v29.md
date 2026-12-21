@@ -57,7 +57,7 @@
 
 *v28 (12/11/2026): **rotazione della TV** (AD10, richiesta di Massy, confermata in chat il 12/11): comando «Ruota ↻» nel menu TV, quarto di giro in senso orario, lati scambiati, orientamento in `tv.json`; codice, test e pagina di prova (artifact versione 22) fatti; **confermata da Massy** il 12/11 («perfetto confermo»): push su `sviluppo` e `main`, release.*
 
-*v29 (20/12/2026): **contatori temporanei sulla TV** (AH, richiesta di Massy, funzionamento confermato in chat il 20/12): «+ Contatore TV» nell'Iniziativa e nel menu TV, conti alla rovescia in round, minuti, ore o a mano che i giocatori vedono sulla TV; motore 1005 test (29 nuovi), pagina 975 controlli a 1366 e 390 px (35 nuovi), pagina di prova pubblicata; scelte di applicazione AH-1…AH-8 da confermare sulla pagina di prova. Commit sul ramo `sviluppo`, niente push su `main` prima della conferma.*
+*v29 (20/12/2026): **contatori temporanei sulla TV** (AH, richiesta di Massy, funzionamento confermato in chat il 20/12): «+ Contatore TV» nell'Iniziativa e nel menu TV, conti alla rovescia in round, minuti, ore o a mano che i giocatori vedono sulla TV; motore 1005 test (29 nuovi), pagina 975 controlli a 1366 e 390 px (35 nuovi), pagina di prova pubblicata; scelte di applicazione AH-1…AH-8; **confermata da Massy** il 21/12 («bene funziona»): push su `sviluppo` e `main`, release.*
 ## STATO LAVORO
 
 | Parte | Stato |
@@ -97,7 +97,7 @@
 | Passo 11.7 — Numeri di versione del primo rilascio (AD7) | ✅ 02/11 |
 | Passo 11.8 — Aspetto della TV e meteo sulla TV (AD8, AD9; dopo la prima prova) | ✅ 02/11 |
 | Passo 11.9 — Rotazione della TV (AD10) | ✅ 12/11 (decisioni, pagina di prova confermata, push e release) |
-| Passo 11.10 — Contatori temporanei sulla TV (AH) | ✱ 20/12 decisioni confermate, codice e pagina di prova fatti; da provare |
+| Passo 11.10 — Contatori temporanei sulla TV (AH) | ✅ 21/12 (decisioni, pagina di prova confermata, push e release) |
 | Passo 12.1 — Colonne che scorrono da sole (AE) | ✅ 03/11 |
 | Passo 12.2 — Bestiario dalla pagina iniziale, esportazione e importazione (AF) | ✅ 03/11 |
 | Build 4b — Colonne e bestiario (AE, AF) | ✅ pagina di prova confermata il 03/11 (artifact v17, Z5-1…Z5-7); rilascio `v1.0.3` / `win-1.0.3` |
@@ -1210,7 +1210,7 @@ Prima: i contatori di AG1-C/D stanno sui PG e sulla compagnia e non vanno sulla 
 | Incontri | si possono salvare in un incontro e partono all'avvio, come i promemoria di round |
 | Android | niente TV, ma i contatori si vedono e funzionano nell'Iniziativa |
 
-Applicazione (20/12, da confermare sulla pagina di prova):
+Applicazione (20/12, confermata da Massy il 21/12):
 - **AH-1 Dati**: `contatori_tv` nella campagna (`{ id, nome, valore, unita, dir, nascondi, pausa, rif, turnoDi, scaduto }`); le campagne salvate prima ricevono l'elenco vuoto. Tornano indietro con «◂ Indietro» come il resto del combattimento.
 - **AH-2 Pannello «Contatori TV»** nell'Iniziativa, sopra l'ordine (fuori combattimento sopra l'avvio): pillola «⏳ Nome − valore +» come i contatori dei PG, ⏸/▶, ✕, e sotto come scende («scende all'inizio del turno di Aria», «scende ogni minuto», «a mano»), con «numero nascosto sulla TV». Il nome apre la modifica. Il pannello compare solo se c'è almeno un contatore.
 - **AH-3 Scende o sale**: chi scende parte almeno da 1 e si ferma a 0 («Scaduto»); chi sale non ha limite e non scade. «A mano»: cambia solo con − e +; portato a 0 con − scade come gli altri. Un + su uno scaduto lo riporta in gioco.
