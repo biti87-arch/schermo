@@ -1,6 +1,6 @@
 Tabelle del Tempo Atmosferico
 Zone, effetti del tempo e sopravvivenza
-Manuale aggiuntivo · Versione 1.0
+Manuale aggiuntivo · Versione 1.0.1
 Sommario
 Capitolo 1 – Come si usa1
 Capitolo 2 – Effetti del tempo atmosferico2
@@ -115,7 +115,7 @@ Visibilità massima 5 caselle (7,5 m). I tiri per colpire a distanza falliscono 
 Tempesta di vento
 Gli attacchi a distanza sono impossibili, tranne con le armi d'assedio (−4). Penalità −8 alle prove di Percezione (udito). Le creature Medie o più piccole non possono volare. Le creature Piccole o più piccole effettuano ogni round una prova di Forza CD 15: se falliscono cadono prone e sono spinte di 1d4 × 3 m; le Medie dimezzano la velocità controvento. Tende e ripari leggeri crollano se non sono stati ancorati (Sopravvivenza CD 15). Si spengono tutte le fiamme.
 Tormenta
-Neve fitta e vento molto forte insieme. Visibilità massima 2 caselle (3 m); le creature oltre 1,5 m godono di Occultamento 50%. Gli attacchi a distanza falliscono automaticamente. Penalità −8 alle prove di Percezione. Orientarsi: +10 alla CD. Chi si muove avanza a un quarto della velocità. Chi resta senza riparo subisce 1d4 danni non letali da freddo ogni 10 minuti, anche con gli abiti invernali. La neve si deposita come per la Neve fitta. Fiamme: come con il Vento molto forte.
+Neve fitta e vento molto forte insieme. Visibilità massima 2 caselle (3 m); le creature oltre 1,5 m godono di Occultamento 50%. Gli attacchi a distanza falliscono automaticamente. Penalità −8 alle prove di Percezione. Orientarsi: +10 alla CD. Chi si muove avanza a un quarto della velocità. Chi resta senza riparo subisce 1d4 danni non letali da freddo ogni 10 minuti, anche con gli abiti invernali. La neve si deposita come per la Neve fitta. Si spengono tutte le fiamme.
 Uragano
 Valgono gli effetti di Tempesta di vento e Monsone. Visibilità massima 5 caselle (7,5 m). Ogni round le creature Medie effettuano una prova di Forza CD 15, le Piccole o più piccole CD 20: se falliscono cadono prone e sono spinte di 1d4 × 3 m (le Piccole o più piccole subiscono anche 1d6 danni). Chi resta all'aperto subisce 1d6 danni letali ogni 10 minuti per i detriti. Tende e capanne vengono distrutte; riparano solo gli edifici in muratura e le grotte.
 Vento forte
@@ -143,7 +143,7 @@ Questi moltiplicatori si aggiungono a quelli del terreno della Guida del DM.
 [TABELLA]
 | Condizione | Velocità di viaggio |
 | Neve depositata, Pioggia gelata, fango (Monsone, piene) | ×½ fuori strada |
-| Neve fitta depositata | ×¼ (×½ con le racchette da neve) |
+| Neve fitta depositata | ×¼ (×½ con ciaspole o racchette) |
 | Tempeste, Tormenta, Uragano | ×¼ |
 [/TABELLA]
 Orientarsi (Sopravvivenza CD 15, Guida del DM): una prova al giorno fuori dalle strade; la Bussola dà +3. Con un fallimento il gruppo si perde e quel giorno percorre metà della strada; con un fallimento di 5 o più cammina tutto il giorno nella direzione sbagliata, scelta dal DM. La prova si ripete il giorno dopo. Modificatori: Foschia +2; Nebbia, Neve fitta e Miraggi +5; tempeste e Tormenta +10.
@@ -593,13 +593,13 @@ Fame
 Una creatura che non abbia mangiato nel giorno precedente subisce penalità −1 a tutti i tiri per colpire, Tiri Salvezza e prove (cumulativa per ogni giorno in cui non mangia). La penalità diminuisce di 1 il giorno seguente a quello in cui si è mangiato. A partire dal settimo giorno, oltre alla penalità, la creatura deve superare una prova di Costituzione CD 10 all'inizio di ogni nuovo giorno: se fallisce, cade priva di sensi e muore nel giro di 1d12 ore.
 Chi riceve cibo prima di morire si riprende dopo 1d4 ore.
 Appendice A – Equipaggiamento
-Oggetti richiesti dalle regole di questo manuale, da aggiungere al Vol. 3 (Sartorie e mercerie, Oggetti vari).
+Oggetti richiesti dalle regole di questo manuale, presenti nel Vol. 3 (Empori, Sartorie e mercerie, Oggetti vari).
 [TABELLA]
 | Oggetto | Costo | Regole | Descrizione | CD / h |
 | Abiti estivi | 8 mo | — | Tessuti leggeri e chiari, copricapo a tesa larga, velo per il viso. Proteggono dal Clima caldo e dall'Arsura. | 16 / 12 |
 | Abiti invernali | 8 mo | — | Lana, pellicce, stivali foderati. Proteggono dal Clima freddo e dal Gelo. | 16 / 12 |
+| Ciaspole e racchette | 9 mo | Z x2 | La Neve non rallenta e la Neve fitta rallenta come la Neve; usarle su altre superfici dimezza la velocità su terreno. Mettere o togliere le ciaspole richiede 30 secondi. | — |
 | Otre | 1 mo | Z | Sacca di pelle impermeabilizzata, contiene 1 razione d'acqua (4 litri). | 12 / 6 |
-| Racchette da neve | 5 mo | Z | La Neve non rallenta; la Neve fitta rallenta come la Neve. | 14 / 6 |
 [/TABELLA]
 Appendice B – Tabella riassuntiva degli effetti
 [TABELLA]

@@ -1,6 +1,6 @@
 # Schermo del Narratore
 
-Schermo del GM della Collana: campagne, PG, iniziativa, orologio e meteo (Tabelle del Tempo Atmosferico v1.0: 17 zone), scorte e Foraggiare, compagnia (accompagnatori e animali), malus e bonus (con i tipi di bonus e i modelli), veleni e malattie, ferite gravi ed emorragie, condizioni con i testi completi, Fallimenti critici, bestiario e PNG (con «Incolla» degli stat block), incontri, tattiche nella barra del turno, dadi, fonti di luce, promemoria, log per sessione, **contatori temporanei sulla TV**, Prontuario, marcia e incontri casuali, **finestra TV** con l'iniziativa per i giocatori (F9 mostra/nasconde da qualsiasi programma, F10 turno successivo facoltativo). Pensato soprattutto per il PC (Windows) accanto a Foundry sulla TV; anche Android (senza la finestra TV).
+Schermo del GM della Collana: campagne, PG, iniziativa, orologio e meteo (Tabelle del Tempo Atmosferico v1.0.1: 17 zone), scorte e Foraggiare, compagnia (accompagnatori e animali), malus e bonus (con i tipi di bonus e i modelli), veleni e malattie, ferite gravi ed emorragie, condizioni con i testi completi, Fallimenti critici, bestiario e PNG (con «Incolla» degli stat block), incontri, tattiche nella barra del turno, dadi, fonti di luce, promemoria, log per sessione, **contatori temporanei sulla TV**, Prontuario, marcia e incontri casuali, **finestra TV** con l'iniziativa per i giocatori (F9 mostra/nasconde da qualsiasi programma, F10 turno successivo facoltativo). Pensato soprattutto per il PC (Windows) accanto a Foundry sulla TV; anche Android (senza la finestra TV).
 
 ## Scaricare l'app
 Nella pagina **Releases** del repository:
@@ -11,7 +11,7 @@ Le app si ricompilano da sole a ogni aggiornamento del ramo `main`.
 
 ## Comandi
 Prima di ogni `node`: `export NODE_PATH=$(npm root -g)`.
-1. `python3 sorgenti/estrai_tempo.py [docx]` → `sorgenti/guida/tempo_atmosferico.txt` dalle Tabelle del Tempo Atmosferico v1.0 (`sorgenti/docx/`, copia di `Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.docx`)
+1. `python3 sorgenti/estrai_tempo.py [docx]` → `sorgenti/guida/tempo_atmosferico.txt` dalle Tabelle del Tempo Atmosferico v1.0.1 (`sorgenti/docx/`, copia di `Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.1.docx`)
    `python3 sorgenti/crea_meteo.py` → `sorgenti/meteo.json` (zone, stagioni, tabelle, effetti, durate, mare, fiamme, regole generali, navigazione, Foraggiare, acqua, Fame e sete)
    `python3 sorgenti/controlla_meteo.py` → controlla `meteo.json` direttamente sul Word con python-docx (tabelle 01–00 senza buchi, ogni voce con il suo effetto, testi uguali al Word)
    `python3 sorgenti/crea_ferite.py` → `sorgenti/ferite.json` (Ferite gravi, Fermare le emorragie, Amputazioni, Fallimenti critici) dall'estratto del Vol. 3 2.5.8, Cap. 3 (`sorgenti/guida/vol3_imprevisti.txt`)

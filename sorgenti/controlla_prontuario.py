@@ -120,7 +120,7 @@ rip = P['riparare']['tabella']
 ok([[x['voce'], str(x['s']), str(x['r'])] for x in rip['armature']] == [r[0:3] for r in RT], 'Riparare: armature')
 ok([[x['voce'], str(x['s']), str(x['r'])] for x in rip['armi']] == [r[4:7] for r in RT], 'Riparare: armi')
 ok([[x['voce'], str(x['s']), str(x['r'])] for x in rip['vari']] == [r[8:11] for r in RT], 'Riparare: oggetti vari')
-ok(rip['armi'][-1]['s'] == 29, 'armi +10: 29 (la Guida dice 39)')
+ok(rip['armi'][-1]['s'] == 29, 'armi +10: 29')
 ok([x['fino'] for x in rip['vari']] == sorted(x['fino'] for x in rip['vari']), 'valori crescenti')
 ok('Le armi rotte impongono penalità -4' in leggi('vol3_riparare.txt'), 'armi rotte −4 nel Vol. 3')
 # ---- strumenti: dati dalle tabelle della Guida
@@ -138,7 +138,7 @@ ok('si subisce 1 danno a Costituzione' in G and 'si subisce 2 danni a Costituzio
 TT = norm(leggi('tempo_atmosferico.txt'))
 ok('Modificatori: Foschia +2; Nebbia, Neve fitta e Miraggi +5; tempeste e Tormenta +10.' in TT, 'Orientarsi: modificatori delle Tabelle')
 ok([m['cd'] for m in V['orientarsi']['mods']] == [2, 5, 10] and V['orientarsi']['cd'] == 15, 'Orientarsi: CD')
-ok('Tempeste, Tormenta, Uragano | ×¼' in TT and 'Neve fitta depositata | ×¼ (×½ con le racchette da neve)' in TT, 'moltiplicatori di viaggio delle Tabelle')
+ok('Tempeste, Tormenta, Uragano | ×¼' in TT and 'Neve fitta depositata | ×¼ (×½ con ciaspole o racchette)' in TT, 'moltiplicatori di viaggio delle Tabelle')
 voci_meteo = set(MET['voci'])
 for v in V['tempeste'] + list(V['suolo_meteo']) + [x for m in V['orientarsi']['mods'] for x in m['voci']]:
     ok(v in voci_meteo, f'voce del meteo sconosciuta: {v}')

@@ -1,5 +1,5 @@
 """Genera sorgenti/strumenti.json (Build 3a, AB4): fonti di luce della Guida del DM, livelli delle Fiamme dalle Tabelle del
-Tempo Atmosferico v1.0, tipi di bonus (AB3-3). Uso: python3 sorgenti/crea_strumenti.py — controllato da controlla_strumenti.py."""
+Tempo Atmosferico v1.0.1, tipi di bonus (AB3-3). Uso: python3 sorgenti/crea_strumenti.py — controllato da controlla_strumenti.py."""
 import json, os, re
 R = os.path.dirname(os.path.abspath(__file__))
 G = open(os.path.join(R, 'guida', 'guida_dm.txt'), encoding='utf8').read()
@@ -26,7 +26,7 @@ TESTI = {
 norm = lambda s: ' '.join(s.split())
 assert [v['nome'] for v in voci] == list(TESTI), [v['nome'] for v in voci]
 COSTO = {v['nome']: v['costo'] for v in voci}
-# Fiamme (Tabelle del Tempo Atmosferico v1.0, Cap. 1): «fiamme» = livello della fonte che si spegne
+# Fiamme (Tabelle del Tempo Atmosferico v1.0.1, Cap. 1): «fiamme» = livello della fonte che si spegne
 FONTI = [
  {'id': 'candela', 'nome': 'Candela', 'voce': 'Candela x5', 'raggio': 3, 'ore': 1, 'fiamme': 'candela'},
  {'id': 'caschetto', 'nome': 'Caschetto portacandela', 'voce': 'Caschetto portacandela', 'raggio': 3, 'ore': 1, 'fiamme': 'candela'},
@@ -48,11 +48,11 @@ SOGLIA = {'candela': 1, 'torcia': 2, 'lanterna': 3, 'impermeabile': 4}
 FONTI_VOCI = {  # da dove viene il livello (testo degli effetti, Tabelle del Tempo Atmosferico)
  'Grandine': 'come la Pioggia battente', 'Pioggia gelata': 'come la Pioggia battente', 'Pioggia di cenere': 'come la Neve',
  "Correnti d'aria": 'come con il Vento forte', 'Temporale': 'Acquazzone e Vento forte', 'Uragano': 'Tempesta di vento e Monsone'}
-dati = {'fonte': 'Guida del DM (Fonti di luce); Tabelle del Tempo Atmosferico v1.0 (Fiamme)', 'luce': FONTI,
+dati = {'fonte': 'Guida del DM (Fonti di luce); Tabelle del Tempo Atmosferico v1.0.1 (Fiamme)', 'luce': FONTI,
   'fiaschetta': {'nome': 'Fiaschetta d’olio', 'costo': COSTO['Fiaschetta d’olio'], 'testo': TESTI['Fiaschetta d’olio']},
   'fiamme': {'livelli': LIVELLI, 'soglia': SOGLIA, 'vento_impermeabile': {'voce': 'Vento molto forte', 'perc': 50, 'ogni_min': 10},
              'aria_viziata': {'voce': 'Aria viziata', 'consumo': 2}, 'origine': FONTI_VOCI,
-             'nota': 'Tormenta: il testo dell’effetto dice «come con il Vento molto forte», la tabella delle Fiamme la mette fra le tempeste che spengono anche la lanterna impermeabile: vale la tabella.'},
+             'nota': 'Tormenta: spegne tutte le fiamme, anche la lanterna impermeabile (testo dell’effetto e tabella delle Fiamme, Tabelle v1.0.1).'},
   'bonus': {'tipi': ['senza tipo', 'schivare', 'razziale', 'eroico', 'circostanza', 'spiritico', 'alchemico', 'arcano', 'istinto', 'meccanico',
                      'armatura', 'scudo', 'deviazione', 'naturale', 'potenziamento', 'morale', 'cognitivo', 'fortuna', 'sacro', 'profano', 'resistenza', 'competenza', 'dimensione'],
             'sommano': ['senza tipo', 'schivare', 'razziale', 'eroico'], 'stessa_fonte_max': ['circostanza'], 'stessa_fonte_somma': ['spiritico'],

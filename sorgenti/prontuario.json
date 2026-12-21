@@ -1,5 +1,5 @@
 {
- "fonte": "Guida del DM (estratto pdftotext); Vol. 1 2.5.2; Vol. 3 2.5.8; Tabelle del Tempo Atmosferico v1.0",
+ "fonte": "Guida del DM (estratto pdftotext); Vol. 1 2.5.2; Vol. 3 2.5.8; Tabelle del Tempo Atmosferico v1.0.1",
  "sezioni": [
   {
    "id": "abilita",
@@ -3155,11 +3155,6 @@
        "t": "nota",
        "fonte": "app",
        "testo": "«fino a X» vale dal gradino precedente +1 fino a X: 2.000 mo = 13/14, da 2.001 a 8.000 = 16/17, e così via (AC9-2)."
-      },
-      {
-       "t": "nota",
-       "fonte": "Vol. 3",
-       "testo": "Nella Guida la CD «scheggiato» delle armi +10 è 39: fa fede il Vol. 3 (29/30). Armi rotte: −4 (la Guida dice −3)."
       }
      ]
     }
@@ -3446,7 +3441,7 @@
  ],
  "appendice_a": {
   "titolo": "Appendice A – Equipaggiamento",
-  "testo": "Oggetti richiesti dalle regole di questo manuale, da aggiungere al Vol. 3 (Sartorie e mercerie, Oggetti vari).",
+  "testo": "Oggetti richiesti dalle regole di questo manuale, presenti nel Vol. 3 (Empori, Sartorie e mercerie, Oggetti vari).",
   "righe": [
    [
     "Oggetto",
@@ -3470,18 +3465,18 @@
     "16 / 12"
    ],
    [
+    "Ciaspole e racchette",
+    "9 mo",
+    "Z x2",
+    "La Neve non rallenta e la Neve fitta rallenta come la Neve; usarle su altre superfici dimezza la velocità su terreno. Mettere o togliere le ciaspole richiede 30 secondi.",
+    "—"
+   ],
+   [
     "Otre",
     "1 mo",
     "Z",
     "Sacca di pelle impermeabilizzata, contiene 1 razione d'acqua (4 litri).",
     "12 / 6"
-   ],
-   [
-    "Racchette da neve",
-    "5 mo",
-    "Z",
-    "La Neve non rallenta; la Neve fitta rallenta come la Neve.",
-    "14 / 6"
    ]
   ]
  },
@@ -3669,7 +3664,7 @@
    },
    {
     "id": "neve_fitta",
-    "nome": "neve fitta depositata (×¼ fuori strada, ×½ con le racchette)",
+    "nome": "neve fitta depositata (×¼ fuori strada, ×½ con ciaspole o racchette)",
     "molt": [
      1,
      4

@@ -1,4 +1,4 @@
-"""Genera sorgenti/meteo.json dalle «Tabelle del Tempo Atmosferico v1.0» (estratto sorgenti/guida/tempo_atmosferico.txt,
+"""Genera sorgenti/meteo.json dalle «Tabelle del Tempo Atmosferico v1.0.1» (estratto sorgenti/guida/tempo_atmosferico.txt,
 prodotto da estrai_tempo.py). Uso: python3 sorgenti/crea_meteo.py — poi controllare con controlla_meteo.py.
 I testi vengono tutti dall'estratto; qui ci sono solo i nomi brevi (id) e le regole che il motore applica,
 ognuna con la frase del manuale da cui viene (controllata da controlla_meteo.py)."""
@@ -181,7 +181,7 @@ fame_sete = {'sete': {'nome': 'Sete', 'scorta': 'acqua', 'giorno_prova': 4, 'cd'
 rows, _ = tabella_dopo('Appendice B – Tabella riassuntiva degli effetti')
 riassunto = rows
 
-M = {'fonte': 'Tabelle del Tempo Atmosferico v1.0 (Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.docx; estratto in sorgenti/guida/tempo_atmosferico.txt)',
+M = {'fonte': 'Tabelle del Tempo Atmosferico v1.0.1 (Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.1.docx; estratto in sorgenti/guida/tempo_atmosferico.txt)',
      'versione': 2, 'gruppi': [g for g, _ in GRUPPI], 'zone': zone, 'stagioni': stagioni, 'stagione_del_mese': stagione_del_mese, 'tabelle': tabelle,
      'sotterraneo': {'zona': '16', 'clima': 'Clima fresco', 'righe': sotterraneo, 'nota': nota_sotterraneo},
      'voci': voci, 'alias': alias, 'effetti': effetti, 'tiro': tiro_frasi, 'durate': durate, 'predire': predire, 'mare': mare,

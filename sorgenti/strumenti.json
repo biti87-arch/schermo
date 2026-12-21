@@ -1,5 +1,5 @@
 {
- "fonte": "Guida del DM (Fonti di luce); Tabelle del Tempo Atmosferico v1.0 (Fiamme)",
+ "fonte": "Guida del DM (Fonti di luce); Tabelle del Tempo Atmosferico v1.0.1 (Fiamme)",
  "luce": [
   {
    "id": "candela",
@@ -126,7 +126,7 @@
    "Temporale": "Acquazzone e Vento forte",
    "Uragano": "Tempesta di vento e Monsone"
   },
-  "nota": "Tormenta: il testo dell’effetto dice «come con il Vento molto forte», la tabella delle Fiamme la mette fra le tempeste che spengono anche la lanterna impermeabile: vale la tabella."
+  "nota": "Tormenta: spegne tutte le fiamme, anche la lanterna impermeabile (testo dell’effetto e tabella delle Fiamme, Tabelle v1.0.1)."
  },
  "bonus": {
   "tipi": [

@@ -1,5 +1,5 @@
 {
- "fonte": "Tabelle del Tempo Atmosferico v1.0 (Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.docx; estratto in sorgenti/guida/tempo_atmosferico.txt)",
+ "fonte": "Tabelle del Tempo Atmosferico v1.0.1 (Collana/Output/Tabelle_Tempo_Atmosferico_v1.0.1.docx; estratto in sorgenti/guida/tempo_atmosferico.txt)",
  "versione": 2,
  "gruppi": [
   "Temperate",
@@ -3487,7 +3487,7 @@
   "Temporale": "Valgono gli effetti di Acquazzone e Vento forte. Ogni ora all'aperto il DM tira d%: con 01–03 un fulmine colpisce la creatura più esposta del gruppo (la più alta, chi impugna un'arma lunga di metallo o indossa un'armatura pesante) e le infligge 4d8 danni da elettricità (Riflessi CD 15 dimezza). Chi si ripara sotto un albero isolato rischia di più: 01–06.",
   "Tempesta di grandine / polvere / sabbia / cenere": "Visibilità massima 5 caselle (7,5 m). I tiri per colpire a distanza falliscono automaticamente. Penalità −8 alle prove di Percezione. Orientarsi: +10 alla CD. Si spengono tutte le fiamme. Le tracce si cancellano. Chi si muove avanza a un quarto della velocità. Ogni minuto si subiscono 1d4 danni letali per escoriazioni, cadute e asfissia; un riparo solido (grotta, edificio, tenda piantata sottovento) li evita. Con polvere, sabbia e cenere, chi non si copre naso e bocca con un panno subisce anche gli effetti del Fumo (Guida del DM).",
   "Tempesta di vento": "Gli attacchi a distanza sono impossibili, tranne con le armi d'assedio (−4). Penalità −8 alle prove di Percezione (udito). Le creature Medie o più piccole non possono volare. Le creature Piccole o più piccole effettuano ogni round una prova di Forza CD 15: se falliscono cadono prone e sono spinte di 1d4 × 3 m; le Medie dimezzano la velocità controvento. Tende e ripari leggeri crollano se non sono stati ancorati (Sopravvivenza CD 15). Si spengono tutte le fiamme.",
-  "Tormenta": "Neve fitta e vento molto forte insieme. Visibilità massima 2 caselle (3 m); le creature oltre 1,5 m godono di Occultamento 50%. Gli attacchi a distanza falliscono automaticamente. Penalità −8 alle prove di Percezione. Orientarsi: +10 alla CD. Chi si muove avanza a un quarto della velocità. Chi resta senza riparo subisce 1d4 danni non letali da freddo ogni 10 minuti, anche con gli abiti invernali. La neve si deposita come per la Neve fitta. Fiamme: come con il Vento molto forte.",
+  "Tormenta": "Neve fitta e vento molto forte insieme. Visibilità massima 2 caselle (3 m); le creature oltre 1,5 m godono di Occultamento 50%. Gli attacchi a distanza falliscono automaticamente. Penalità −8 alle prove di Percezione. Orientarsi: +10 alla CD. Chi si muove avanza a un quarto della velocità. Chi resta senza riparo subisce 1d4 danni non letali da freddo ogni 10 minuti, anche con gli abiti invernali. La neve si deposita come per la Neve fitta. Si spengono tutte le fiamme.",
   "Uragano": "Valgono gli effetti di Tempesta di vento e Monsone. Visibilità massima 5 caselle (7,5 m). Ogni round le creature Medie effettuano una prova di Forza CD 15, le Piccole o più piccole CD 20: se falliscono cadono prone e sono spinte di 1d4 × 3 m (le Piccole o più piccole subiscono anche 1d6 danni). Chi resta all'aperto subisce 1d6 danni letali ogni 10 minuti per i detriti. Tende e capanne vengono distrutte; riparano solo gli edifici in muratura e le grotte.",
   "Vento forte": "Penalità −2 ai tiri per colpire a distanza, alle prove di Percezione (udito) e alle prove di Volare. Fiamme: vedi la tabella.",
   "Vento molto forte": "Penalità −4 ai tiri per colpire a distanza, alle prove di Percezione (udito) e alle prove di Volare. Le creature Minuscole o più piccole dimezzano la velocità controvento. Fiamme: vedi la tabella.",
@@ -3676,7 +3676,7 @@
       ],
       [
        "Neve fitta depositata",
-       "×¼ (×½ con le racchette da neve)"
+       "×¼ (×½ con ciaspole o racchette)"
       ],
       [
        "Tempeste, Tormenta, Uragano",

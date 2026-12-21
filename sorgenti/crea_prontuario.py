@@ -321,7 +321,7 @@ viaggi = {'km_miglio': 1.6, 'mezzi': [{'id': ID_MEZZI[r[0]], 'nome': r[0], 'migl
   'piedi_m': 9,  # 9 m di velocità = 3 miglia all'ora (Pathfinder 1e: in proporzione alla velocità)
   'terreni': [{'id': slug(r[0]), 'nome': r[0], 'molt': molt(r[1])} for r in T_TERR],
   'suolo': [{'id': 'nessuno', 'nome': 'asciutto', 'molt': [1, 1]}, {'id': 'neve', 'nome': 'neve depositata, pioggia gelata o fango (×½ fuori strada)', 'molt': [1, 2]},
-            {'id': 'neve_fitta', 'nome': 'neve fitta depositata (×¼ fuori strada, ×½ con le racchette)', 'molt': [1, 4], 'racchette': [1, 2]}],
+            {'id': 'neve_fitta', 'nome': 'neve fitta depositata (×¼ fuori strada, ×½ con ciaspole o racchette)', 'molt': [1, 4], 'racchette': [1, 2]}],
   'suolo_meteo': {'Neve': 'neve', 'Pioggia gelata': 'neve', 'Monsone': 'neve', 'Tormenta': 'neve_fitta', 'Neve fitta': 'neve_fitta'},
   'tempeste': ['Tempesta di grandine', 'Tempesta di polvere', 'Tempesta di sabbia', 'Tempesta di cenere', 'Tormenta', 'Uragano', 'Tempesta di vento'], 'tempeste_molt': [1, 4],
   'ore_giorno': 8, 'forzata': {'cd': 18, 'passo': 2, 'danno_pg': 1, 'danno_cavalcatura': 2},
@@ -368,7 +368,7 @@ sezioni = [
      [blocchi_tab(['Armature e scudi', 'CD scheggiato', 'CD rotto'], [[x['voce'], str(x['s']), str(x['r'])] for x in rip['armature']]),
       blocchi_tab(['Armi', 'CD scheggiato', 'CD rotto'], [[x['voce'], str(x['s']), str(x['r'])] for x in rip['armi']]),
       blocchi_tab(['Valore dell’oggetto (mo)', 'CD scheggiato', 'CD rotto'], [[x['voce'], str(x['s']), str(x['r'])] for x in rip['vari']]),
-      nota('app', riparare['nota_valore']), nota('Vol. 3', 'Nella Guida la CD «scheggiato» delle armi +10 è 39: fa fede il Vol. 3 (29/30). Armi rotte: −4 (la Guida dice −3).')]}]},
+      nota('app', riparare['nota_valore'])]}]},
  {'id': 'locande', 'nome': 'Locande e luce', 'voci': [
    {'id': 'locande', 'titolo': 'Locande e taverne', 'fonte': 'Vol. 3', 'strumento': 'locanda', 'blocchi': [blocchi_tab(['Servizio giornaliero', 'Costo', 'Descrizione', 'Effetto'], [[x['nome'], x['costo'], x['descrizione'], x['effetto']] for x in locanda])]},
    {'id': 'stalle', 'titolo': 'Stalle e negozi di animali', 'fonte': 'Vol. 3', 'blocchi': [
@@ -390,7 +390,7 @@ i = TT.index('Appendice A – Equipaggiamento'); appA = {'titolo': TT[i], 'testo
 for r in TT[i + 3:]:
     if r == '[/TABELLA]': break
     appA['righe'].append([x.strip() for x in r.strip('|').split(' | ')])
-dati = {'fonte': 'Guida del DM (estratto pdftotext); Vol. 1 2.5.2; Vol. 3 2.5.8; Tabelle del Tempo Atmosferico v1.0', 'sezioni': sezioni, 'appendice_a': appA,
+dati = {'fonte': 'Guida del DM (estratto pdftotext); Vol. 1 2.5.2; Vol. 3 2.5.8; Tabelle del Tempo Atmosferico v1.0.1', 'sezioni': sezioni, 'appendice_a': appA,
   'refusi': [{'voce': k, 'guida': x, 'corretto': y, 'nota': n} for (k, x, y, n) in REFUSI],
   'viaggi': viaggi, 'cadere': cadere, 'pericoli': pericoli, 'incontri': incontri, 'riparare': {k: v for k, v in riparare.items() if k != 'testo'},
   'locanda': locanda, 'stalle': stalle, 'luce': luce, 'cerusico': {k: v for k, v in cerusico.items() if k not in ('introduzione', 'usi', 'tabelle')},

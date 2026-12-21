@@ -2297,7 +2297,7 @@ function finestraMarcia() {
       <label class="campo"><span>Terreno</span><select name="tr">${V.terreni.map(t => `<option value="${t.id}" ${t.id === (ult.terreno || 'pianura') ? 'selected' : ''}>${esc(t.nome)}${t.molt[0] !== t.molt[1] ? ` (×${t.molt[0]}/${t.molt[1]})` : ''}</option>`).join('')}</select></label>
       <label class="campo"><span>Suolo (fuori strada)</span><select name="su">${V.suolo.map(s => `<option value="${s.id}" ${s.id === sp ? 'selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>
       <label class="spunta"><input type="checkbox" name="fs" ${ult.fuori_strada ? 'checked' : ''}> Fuori strada (Orientarsi una volta al giorno)</label>
-      <label class="spunta"><input type="checkbox" name="ra"> Racchette da neve</label>
+      <label class="spunta"><input type="checkbox" name="ra"> Ciaspole o racchette</label>
       <label class="campo"><span>Ore di marcia</span><input type="number" name="ore" step="0.5" min="0" value="8"></label>
       <label class="campo"><span>oppure km da percorrere</span><input type="number" name="km" step="0.1" min="0" placeholder="—"></label>
 </div>

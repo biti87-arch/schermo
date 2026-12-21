@@ -1,4 +1,4 @@
-"""Controlla sorgenti/meteo.json sulle «Tabelle del Tempo Atmosferico v1.0».
+"""Controlla sorgenti/meteo.json sulle «Tabelle del Tempo Atmosferico v1.0.1».
 Uso: python3 sorgenti/controlla_meteo.py [percorso del .docx]   (stampa solo errori e conteggi)
 Legge il Word con python-docx (non l'estratto usato da crea_meteo.py), quindi è un controllo indipendente:
 1. ogni tabella del tempo copre 01–00 senza buchi né sovrapposizioni ed è uguale a quella del Word;
@@ -9,7 +9,7 @@ import json, os, re, sys
 import docx
 R = os.path.dirname(os.path.abspath(__file__))
 M = json.load(open(os.path.join(R, 'meteo.json'), encoding='utf8'))
-D = docx.Document(sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'docx', 'Tabelle_Tempo_Atmosferico_v1.0.docx'))
+D = docx.Document(sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'docx', 'Tabelle_Tempo_Atmosferico_v1.0.1.docx'))
 norm = lambda s: re.sub(r'\s+', ' ', s).strip()
 PAR = [norm(p.text) for p in D.paragraphs if norm(p.text)]
 TAB = [[[norm(c.text) for c in r.cells] for r in t.rows] for t in D.tables]

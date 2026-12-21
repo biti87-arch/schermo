@@ -106,7 +106,7 @@ function durataInRound(n, unita) {
   return Math.round(n * k);
 }
 
-// ------------------------------------------------------------------ stagioni e meteo (Tabelle del Tempo Atmosferico v1.0, AA1)
+// ------------------------------------------------------------------ stagioni e meteo (Tabelle del Tempo Atmosferico v1.0.1, AA1)
 function cadeIn(g, m, da, a) { // date [giorno, mese]; l'intervallo può scavalcare l'anno
   const v = m * 100 + g, vda = da[1] * 100 + da[0], va = a[1] * 100 + a[0];
   return vda <= va ? v >= vda && v <= va : v >= vda || v <= va;

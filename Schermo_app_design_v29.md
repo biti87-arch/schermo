@@ -615,7 +615,7 @@ Le impostazioni TV valgono nell'app Windows e nella versione web; nell'app Andro
 - Build 5 (AG, 08/11): decisioni confermate (passi 1–4); Build 5a confermata (Z6), 5b confermata (Z7); 5c confermata (Z8), rilasciata.
 - Repo: il ramo predefinito è ancora `sviluppo`; da impostare a `main` nelle impostazioni del repo (a cura di Massy).
 - Guida del DM, divergenze con il Vol. 3 e refusi (AC1-3, AC1-4, AC7-1): da correggere nella Guida se si aggiorna.
-- Tabelle del Tempo Atmosferico v1.0, effetto «Tormenta»: il testo dice «Fiamme: come con il Vento molto forte», ma vale la tabella delle Fiamme (spegne anche la lanterna impermeabile; Massy, 01/11): da correggere nella prossima versione delle Tabelle.
+- Tabelle del Tempo Atmosferico v1.0, effetto «Tormenta»: il testo dice «Fiamme: come con il Vento molto forte», ma vale la tabella delle Fiamme (spegne anche la lanterna impermeabile; Massy, 01/11): corretto nelle Tabelle 1.0.1.
 - Stat block dei documenti d'avventura (segnalazioni dell'app, nessuna correzione fatta: i documenti della campagna non si toccano da qui): 7 da correggere e 25 da verificare, elenco in `Schermo_build2b_segnalazioni_documenti.txt` (es. Leccapece e Sirena con la CA diversa dalla scomposizione, Bevek con Competenza nelle armi esotiche, cinque non morti senza tattiche).
 
 ## AA. Build 2c — Viaggio e compagnia (richiesta di Massy del 01/11/2026)
@@ -1564,3 +1564,6 @@ Condizioni con i testi di golarion.altervista.org, Fallimenti critici, Prontuari
 
 ### Non ancora attivo
 Condizioni con i testi di golarion.altervista.org, Fallimenti critici, Prontuario, incontri casuali, strumenti e fonti di luce (Build 3); finestra TV (Build 4).
+
+## Aggiornamento del 21/12/2026 — Tabelle del Tempo 1.0.1, Guida del DM 1.2
+- Tormenta «Si spengono tutte le fiamme»; neve fitta depositata ×½ con ciaspole o racchette (anche la casella della Marcia); Appendice A: Ciaspole e racchette, 9 mo. Tolta la nota sulle differenze fra Guida e Vol. 3 (armi rotte, +10), risolte nella Guida 1.2. Nessun calcolo cambiato.

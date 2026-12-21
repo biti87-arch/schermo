@@ -1,11 +1,11 @@
-"""Estratto delle «Tabelle del Tempo Atmosferico v1.0» (Collana/Output) per crea_meteo.py e controlla_meteo.py.
-Uso: python3 sorgenti/estrai_tempo.py [percorso del .docx]   (predefinito: sorgenti/docx/Tabelle_Tempo_Atmosferico_v1.0.docx)
+"""Estratto delle «Tabelle del Tempo Atmosferico v1.0.1» (Collana/Output) per crea_meteo.py e controlla_meteo.py.
+Uso: python3 sorgenti/estrai_tempo.py [percorso del .docx]   (predefinito: sorgenti/docx/Tabelle_Tempo_Atmosferico_v1.0.1.docx)
 Scrive sorgenti/guida/tempo_atmosferico.txt: un paragrafo per riga, le tabelle fra [TABELLA] e [/TABELLA]
 con una riga per riga di tabella («| cella | cella |», celle vuote comprese). I testi sono quelli del Word,
 con gli spazi multipli ridotti a uno."""
 import zipfile, re, html, os, sys
 R = os.path.dirname(os.path.abspath(__file__))
-f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'docx', 'Tabelle_Tempo_Atmosferico_v1.0.docx')
+f = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'docx', 'Tabelle_Tempo_Atmosferico_v1.0.1.docx')
 x = zipfile.ZipFile(f).read('word/document.xml').decode('utf8')
 body = x[x.index('<w:body>'):]
 def testo(p):
