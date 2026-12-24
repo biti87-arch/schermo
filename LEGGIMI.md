@@ -47,3 +47,6 @@ Le icone (schermo del GM a tre ante e d20 su fondo marrone brace) si rigenerano 
 
 ## Decisioni di design
 Vedi `Schermo_app_design_v29.md` (nel repo e nel progetto della Collana).
+
+## Licenza
+Si può scaricare, usare e modificare gratuitamente; il programma e i testi originali non si possono vendere. Le regole di gioco sono distribuite con la Open Game License 1.0a. Dettagli in [LICENZE.md](LICENZE.md), testo completo in [OGL.md](OGL.md).
